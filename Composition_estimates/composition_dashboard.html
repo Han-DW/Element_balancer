@@ -1,0 +1,1731 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Composition estimates: run overview</title>
+<style>
+:root {
+  --paper: #f5f7f9;
+  --surface: #ffffff;
+  --ink: #1c2638;
+  --ink-soft: #4d5a70;
+  --line: #d9dfe7;
+  --accent: #2f5d8a;
+  --grade-a: #1d7a63;
+  --grade-b: #3a6fa8;
+  --grade-c: #b8861b;
+  --grade-d: #b0483b;
+  --p1: #56688c;
+  --p2: #2a8a86;
+  --p3: #8256a3;
+  --pm: #a4723a;
+  --tile-text: #ffffff;
+  --focus: #e0a100;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #131a24;
+    --surface: #1b2431;
+    --ink: #e6ebf2;
+    --ink-soft: #a7b2c3;
+    --line: #2f3b4c;
+    --accent: #7fb0e0;
+    --grade-a: #3fae8e;
+    --grade-b: #6a9ad4;
+    --grade-c: #d6a43c;
+    --grade-d: #d9705f;
+    --p1: #8ea0c4;
+    --p2: #4fb8b2;
+    --p3: #b08ad0;
+    --pm: #cf9a5c;
+    --tile-text: #0e141c;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); }
+body {
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  font-size: 15px; line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+}
+a { color: var(--accent); }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.wrap { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+
+/* ---------- header ---------- */
+.masthead { padding: 28px 0 18px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.masthead h1 { margin: 0; font-size: 26px; font-weight: 650; letter-spacing: -0.01em; }
+.masthead p { margin: 6px 0 0; color: var(--ink-soft); max-width: 75ch; }
+.loadbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 16px; }
+.btn {
+  border: 1px solid var(--accent); background: var(--accent); color: var(--surface);
+  padding: 7px 14px; border-radius: 6px; cursor: pointer; font-weight: 600;
+}
+.btn.quiet { background: transparent; color: var(--accent); }
+.btn:disabled { opacity: .5; cursor: default; }
+.loadnote { color: var(--ink-soft); font-size: 13px; }
+.filechips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.chip {
+  font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line);
+  color: var(--ink-soft); background: var(--paper);
+}
+.chip.ok { border-color: var(--grade-a); color: var(--grade-a); }
+.chip.miss { border-style: dashed; }
+.chip.req.miss { border-color: var(--grade-d); color: var(--grade-d); }
+
+/* ---------- tabs ---------- */
+.tabs { overflow-x: auto; border-bottom: 1px solid var(--line); background: var(--surface); position: sticky; top: 0; z-index: 5; }
+.tab {
+  border: 0; background: transparent; padding: 12px 16px; cursor: pointer; white-space: nowrap;
+  color: var(--ink-soft); font-weight: 600; border-bottom: 3px solid transparent;
+}
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--tab-color, var(--accent)); }
+.tab[data-tab="phase1"] { --tab-color: var(--p1); }
+.tab[data-tab="phase2"] { --tab-color: var(--p2); }
+.tab[data-tab="phase3"] { --tab-color: var(--p3); }
+.tab[data-tab="masses"] { --tab-color: var(--pm); }
+
+main { padding: 24px 0 60px; }
+.panel[hidden] { display: none; }
+h2 { font-size: 21px; margin: 0 0 4px; font-weight: 650; }
+h3 { font-size: 16px; margin: 0 0 10px; font-weight: 650; }
+.lede { color: var(--ink-soft); margin: 0 0 20px; max-width: 80ch; }
+.block { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; margin-bottom: 18px; }
+.grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); margin-bottom: 18px; }
+.grid > .block { margin-bottom: 0; }
+.empty { color: var(--ink-soft); font-style: italic; }
+
+/* ---------- pipeline strip (overview hero) ---------- */
+.pipeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; margin-bottom: 18px; }
+.stage { position: relative; padding: 16px 18px 16px 18px; background: var(--surface); border: 1px solid var(--line); border-left-width: 6px; }
+.stage + .stage { margin-left: -1px; }
+.stage .n { font-size: 30px; font-weight: 700; line-height: 1.1; }
+.stage .what { font-weight: 600; }
+.stage .note { color: var(--ink-soft); font-size: 13px; }
+.stage.s0 { border-left-color: var(--ink-soft); }
+.stage.s1 { border-left-color: var(--p1); }
+.stage.s2 { border-left-color: var(--p2); }
+.stage.s3 { border-left-color: var(--p3); }
+.stage.s4 { border-left-color: var(--grade-a); }
+
+/* ---------- figures ---------- */
+.figs { display: flex; flex-wrap: wrap; gap: 22px 32px; }
+.fig .n { font-size: 24px; font-weight: 700; }
+.fig .l { color: var(--ink-soft); font-size: 13px; max-width: 22ch; }
+
+.donut { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.donut svg { flex: none; }
+.legend { list-style: none; margin: 0; padding: 0; font-size: 13px; min-width: 180px; flex: 1; }
+.legend li { display: grid; grid-template-columns: 12px 1fr auto; gap: 8px; align-items: baseline; padding: 2px 0; }
+.legend .sw { width: 12px; height: 12px; border-radius: 3px; transform: translateY(2px); }
+.legend .v { color: var(--ink-soft); }
+
+.bars { display: grid; gap: 6px; font-size: 13px; }
+.bar { display: grid; grid-template-columns: minmax(90px, 200px) 1fr minmax(48px, auto); gap: 10px; align-items: center; }
+.bar .track { height: 14px; background: var(--paper); border-radius: 3px; overflow: hidden; }
+.bar .fill { height: 100%; border-radius: 3px; }
+.bar .lab { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar .num { text-align: right; color: var(--ink-soft); }
+
+.gradebar { display: flex; height: 26px; border-radius: 4px; overflow: hidden; margin: 6px 0 8px; }
+.gradebar span { display: flex; align-items: center; justify-content: center; color: var(--tile-text); font-weight: 700; font-size: 12px; min-width: 0; }
+.g-A { background: var(--grade-a); } .g-B { background: var(--grade-b); }
+.g-C { background: var(--grade-c); } .g-D { background: var(--grade-d); }
+.g-none { background: var(--line); color: var(--ink-soft) !important; }
+
+/* ---------- tables ---------- */
+.controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; align-items: center; }
+.controls input[type=search], .controls select {
+  padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper);
+}
+.controls input[type=search] { min-width: 240px; flex: 1; max-width: 420px; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 650; color: var(--ink-soft); white-space: nowrap; background: var(--surface); position: sticky; top: 0; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+td.reason { min-width: 260px; max-width: 60ch; }
+tr:hover td { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.linkish { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-align: left; text-decoration: underline; text-underline-offset: 2px; }
+.tablefoot { display: flex; gap: 12px; align-items: center; margin-top: 10px; color: var(--ink-soft); font-size: 13px; }
+.pill { display: inline-block; padding: 0 7px; border-radius: 4px; font-size: 12px; font-weight: 700; color: var(--tile-text); }
+.tag { display: inline-block; padding: 0 6px; margin: 1px 3px 1px 0; border-radius: 4px; font-size: 12px; border: 1px solid var(--line); white-space: nowrap; }
+.tag.warn { border-color: var(--grade-d); color: var(--grade-d); }
+.up { color: var(--grade-a); } .down { color: var(--grade-d); }
+
+/* ---------- explorer ---------- */
+.finder { display: grid; grid-template-columns: minmax(240px, 340px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.finder > * { min-width: 0; }
+td.prod { min-width: 180px; }
+table.phases tr.hasnote td { border-bottom: 0; }
+table.phases tr.noterow td { padding-top: 0; color: var(--ink); font-size: 13px; max-width: none; }
+table.phases tr.noterow div { max-width: 100ch; }
+@media (max-width: 860px) { .finder { grid-template-columns: minmax(0, 1fr); } }
+.results { list-style: none; margin: 10px 0 0; padding: 0; max-height: 70vh; overflow-y: auto; }
+.results li button { width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 7px 4px; cursor: pointer; }
+.results li button[aria-current="true"] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.results .u { color: var(--ink-soft); font-size: 12px; }
+.prodhead h2 { font-size: 22px; }
+.prodhead .id { color: var(--ink-soft); font-size: 12px; word-break: break-all; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 12px 0 4px; font-size: 14px; }
+.facts b { font-weight: 650; }
+
+/* the periodic tiles: the composition as element cells */
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 6px; }
+.tile {
+  aspect-ratio: 1 / 1; border-radius: 4px; padding: 6px 8px; color: var(--tile-text);
+  display: grid; grid-template-rows: auto 1fr auto; position: relative;
+}
+.tile .z { font-size: 11px; opacity: .85; }
+.tile .sym { font-size: 28px; font-weight: 700; line-height: 1; align-self: center; }
+.tile .val { font-size: 12px; font-weight: 600; }
+.tile .share { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--tile-text); opacity: .55; border-radius: 0 2px 0 4px; }
+.tilelegend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--ink-soft); margin-top: 10px; }
+.tilelegend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; background: var(--c); }
+details { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 600; }
+.textblock { white-space: pre-wrap; color: var(--ink); font-size: 14px; max-width: 90ch; }
+.muted { color: var(--ink-soft); }
+
+/* ---------- decision trees ---------- */
+.tree { display: grid; gap: 10px; }
+.q, .t, .s { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 12px 14px; }
+.s { border-left: 5px solid var(--p1); }
+.q { border-left: 5px solid var(--accent); }
+.q > .ask { font-weight: 650; margin-bottom: 10px; }
+.branches { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.branch { display: grid; gap: 6px; align-content: start; }
+.branch > .when { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+.branch > .when::before { content: "\2193  "; }
+.t { border-left: 5px solid var(--c, var(--ink-soft)); display: grid; gap: 4px; }
+.t .code { font-weight: 700; font-size: 13px; }
+.t .count { font-size: 22px; font-weight: 700; line-height: 1.1; }
+.t .rule { font-size: 13px; color: var(--ink-soft); }
+.t button { justify-self: start; margin-top: 4px; }
+.t[aria-pressed="true"] { outline: 2px solid var(--c, var(--accent)); }
+.down-arrow { color: var(--ink-soft); padding-left: 18px; font-size: 18px; line-height: 1; }
+.notice { border: 1px solid var(--grade-c); background: color-mix(in srgb, var(--grade-c) 10%, transparent); padding: 10px 14px; border-radius: 8px; margin-bottom: 18px; max-width: 95ch; }
+.path { font-size: 12px; color: var(--ink-soft); }
+
+.def { text-decoration: underline dotted; text-decoration-color: var(--ink-soft); text-underline-offset: 3px; cursor: help; }
+.winbar { display: flex; height: 10px; border-radius: 3px; overflow: hidden; margin-top: 4px; background: var(--paper); }
+.winbar span { display: block; height: 100%; }
+.winlegend { font-size: 12px; color: var(--ink-soft); display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.winlegend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; font-style: normal; }
+.evsplit { font-size: 12px; color: var(--ink-soft); }
+dl.glossary { display: grid; grid-template-columns: minmax(160px, 260px) 1fr; gap: 6px 18px; margin: 0; }
+dl.glossary dt { font-weight: 650; word-break: break-word; }
+dl.glossary dd { margin: 0; color: var(--ink); max-width: 85ch; }
+@media (max-width: 640px) { dl.glossary { grid-template-columns: 1fr; } dl.glossary dd { margin-bottom: 8px; } }
+
+.exportbox { margin-top: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); max-width: 95ch; }
+.publicnote { margin-top: 12px; padding: 10px 14px; border-left: 4px solid var(--p2); background: var(--paper); border-radius: 4px; font-size: 14px; max-width: 95ch; }
+.withheld { font-style: italic; color: var(--ink-soft); white-space: nowrap; }
+.tile.wh { background: repeating-linear-gradient(135deg, var(--line) 0 6px, transparent 6px 12px); color: var(--ink); border: 1px dashed var(--ink-soft); }
+
+.welcome { max-width: 70ch; }
+.welcome ol { padding-left: 20px; }
+.welcome code { background: var(--surface); border: 1px solid var(--line); padding: 0 4px; border-radius: 3px; font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) {
+  .panel { animation: fadein .25s ease-out; }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+}
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="wrap">
+    <h1>Elemental composition estimates</h1>
+    <p>How each step of the ecoinvent composition project produced, checked and changed the estimates. Everything is read from your own files in this browser; nothing is uploaded.</p>
+    <div class="loadbar">
+      <button class="btn" id="pickFolder" type="button">Choose results folder</button>
+      <button class="btn quiet" id="pickFiles" type="button">Add files</button>
+      <input type="file" id="folderInput" webkitdirectory directory multiple hidden>
+      <input type="file" id="filesInput" accept=".csv" multiple hidden>
+      <button class="btn quiet" id="exportBtn" type="button" hidden>Create public version</button>
+      <span class="loadnote" id="loadNote">Choose <b>composition_results_full</b>, then add <b>product_list.csv</b> from <b>composition_prep</b> for product names outside the final matrices.</span>
+    </div>
+    <div class="filechips" id="fileChips"></div>
+    <div class="exportbox" id="exportBox" hidden>
+      <h3 style="margin:0 0 6px">Create a public version</h3>
+      <p class="muted" style="margin:0 0 10px">Downloads one HTML file with the data built in, for GitHub or a website. It needs no other files. ecoinvent data is left out:</p>
+      <ul class="muted" style="margin:0 0 10px;padding-left:20px;font-size:14px">
+        <li>every ecoinvent value, unit conversion and difference in the Phase 2 comparison;</li>
+        <li>every element value that was taken from ecoinvent (shown as <em>withheld</em>), and any sum from which it could be recalculated;</li>
+        <li>all free text written after Claude saw ecoinvent data: Phase 2 reasons and notes, Phase 3 reasons and explanations, mass-phase notes, Phase 2 context;</li>
+        <li>input-mass reasons that quote ecoinvent amounts, and the producer and user activity names from product_list.csv.</li>
+      </ul>
+      <label style="display:block;margin-bottom:10px"><input type="checkbox" id="exportMasses"> Include total masses and per-unit mass choices. <span class="muted">Your masses come from a mass balance over ecoinvent and some estimated masses add up ecoinvent inputs, so they are derived ecoinvent data. Check your licence first.</span></label>
+      <button class="btn" id="exportGo" type="button">Download public version</button>
+      <button class="btn quiet" id="exportCancel" type="button">Cancel</button>
+      <p class="loadnote" id="exportNote" style="margin:10px 0 0"></p>
+    </div>
+    <div class="publicnote" id="publicNote" hidden></div>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <div class="wrap" style="display:flex;gap:2px">
+    <button class="tab" role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button class="tab" role="tab" data-tab="phase1" aria-selected="false">Phase 1: estimate</button>
+    <button class="tab" role="tab" data-tab="phase2" aria-selected="false">Phase 2: ecoinvent</button>
+    <button class="tab" role="tab" data-tab="phase3" aria-selected="false">Phase 3: mass check</button>
+    <button class="tab" role="tab" data-tab="masses" aria-selected="false">Your total masses</button>
+    <button class="tab" role="tab" data-tab="rules" aria-selected="false">Decision rules</button>
+    <button class="tab" role="tab" data-tab="product" aria-selected="false">Product explorer</button>
+    <button class="tab" role="tab" data-tab="defs" aria-selected="false">Definitions</button>
+  </div>
+</nav>
+
+<main class="wrap">
+  <section class="panel" id="panel-overview" role="tabpanel"></section>
+  <section class="panel" id="panel-phase1" role="tabpanel" hidden></section>
+  <section class="panel" id="panel-phase2" role="tabpanel" hidden></section>
+  <section class="panel" id="panel-phase3" role="tabpanel" hidden></section>
+  <section class="panel" id="panel-masses" role="tabpanel" hidden></section>
+  <section class="panel" id="panel-rules" role="tabpanel" hidden></section>
+  <section class="panel" id="panel-product" role="tabpanel" hidden></section>
+  <section class="panel" id="panel-defs" role="tabpanel" hidden></section>
+</main>
+
+<script>
+"use strict";
+
+/* =====================================================================
+   Files the dashboard reads (by file name, from any subfolder chosen)
+   ===================================================================== */
+const FILES = {
+  products: { name: "final_composition_products.csv", required: true },
+  perkg:    { name: "final_composition_per_kg.csv", required: true },
+  p1e:      { name: "phase1_elements.csv", required: true },
+  p1s:      { name: "phase1_summary.csv", required: true },
+  conf:     { name: "final_confidence_per_element.csv" },
+  excluded: { name: "final_composition_excluded.csv" },
+  p1log:    { name: "phase1_search_log.csv" },
+  p1act:    { name: "phase1_search_log_actual.csv" },
+  p2c:      { name: "phase2_comparison.csv" },
+  p2s:      { name: "phase2_summary.csv" },
+  p2ctx:    { name: "phase2_context.csv" },
+  p2log:    { name: "phase2_search_log.csv" },
+  p2act:    { name: "phase2_search_log_actual.csv" },
+  p3m:      { name: "phase3_mass_check.csv" },
+  p3r:      { name: "phase3_revisions.csv" },
+  mass:     { name: "mass_estimates.csv" },
+  zero:     { name: "skipped_zero_total_mass.csv" },
+  plist:    { name: "product_list.csv" },
+};
+
+const SYMBOLS = ("H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr " +
+  "Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb " +
+  "Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr " +
+  "Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og").split(" ");
+const Z_OF = Object.fromEntries(SYMBOLS.map((s, i) => [s, i + 1]));
+
+const raw = {};          // file key -> {rows, path}
+const D = {};            // derived indexes
+let currentProduct = null;
+
+/* =====================================================================
+   Small helpers
+   ===================================================================== */
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "style") el.setAttribute("style", v);
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const k of kids.flat(Infinity)) {
+    if (k == null || k === false) continue;
+    el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  }
+  return el;
+}
+function fill(el, ...kids) { el.replaceChildren(...kids.flat(Infinity).filter(k => k != null && k !== false)); }
+function svg(tag, attrs, ...kids) {
+  const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs || {})) el.setAttribute(k, v);
+  for (const k of kids.flat()) if (k != null) el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  return el;
+}
+const num = v => { if (v == null) return null; const s = String(v).trim(); if (s === "") return null; const x = Number(s); return Number.isFinite(x) ? x : null; };
+const str = v => (v == null ? "" : String(v)).trim();
+const int = n => (n == null ? "–" : Math.round(n).toLocaleString("en-US"));
+const pct = (a, b) => (b ? (100 * a / b).toFixed(a / b < 0.1 ? 1 : 0) + "%" : "–");
+function fmt(v) {
+  if (v == null || Number.isNaN(v)) return "–";
+  if (v === 0) return "0";
+  const a = Math.abs(v);
+  if (a >= 1000) return v.toLocaleString("en-US", { maximumFractionDigits: 1 });
+  if (a < 0.001) return v.toExponential(2);
+  return String(Number(v.toPrecision(4)));
+}
+let PUB = null;   // set in the public version: { created, masses, withheld }
+const W = "WITHHELD";
+function wh() { return h("span", { class: "withheld def", title: "Taken from ecoinvent; withheld in this public version." }, "withheld"); }
+function fv(v) { return str(v) === W ? wh() : fmt(num(v)); }
+function grade(s) { const m = /\b([ABCD])\b/.exec(str(s).toUpperCase()); return m ? m[1] : null; }
+function elementLabel(s) {
+  s = str(s);
+  return /^[A-Za-z]{1,2}$/.test(s) ? s[0].toUpperCase() + s.slice(1).toLowerCase() : s;
+}
+function truthy(v) { return /^(y|yes|true|1)$/i.test(str(v)); }
+function splitIds(v) { return str(v).split(/[;,]/).map(x => x.trim()).filter(Boolean); }
+function splitFlags(v) { return str(v).split(/[;,|]/).map(x => x.trim().toUpperCase()).filter(Boolean); }
+function countBy(list, f) { const m = new Map(); for (const x of list) { const k = f(x); if (k == null) continue; m.set(k, (m.get(k) || 0) + 1); } return m; }
+function groupBy(list, f) { const m = new Map(); for (const x of list) { const k = f(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); } return m; }
+function safeUrl(u) { u = str(u); return /^https?:\/\//i.test(u) ? u : null; }
+function gradePill(g) { return g ? h("span", { class: "pill g-" + g, title: GLOSSARY[g] }, g) : h("span", { class: "muted" }, "–"); }
+
+/* =====================================================================
+   CSV parsing (RFC 4180: quotes, doubled quotes, newlines in fields)
+   ===================================================================== */
+function parseCSV(text) {
+  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+  const rows = []; let row = []; let field = ""; let i = 0; let q = false;
+  const n = text.length;
+  while (i < n) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { field += '"'; i += 2; continue; } q = false; i++; continue; }
+      field += c; i++; continue;
+    }
+    if (c === '"') { q = true; i++; continue; }
+    if (c === ",") { row.push(field); field = ""; i++; continue; }
+    if (c === "\r") { i++; continue; }
+    if (c === "\n") { row.push(field); rows.push(row); row = []; field = ""; i++; continue; }
+    field += c; i++;
+  }
+  if (field !== "" || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+function toObjects(rows) {
+  if (!rows.length) return [];
+  const head = rows[0].map(x => x.trim());
+  const out = [];
+  for (let r = 1; r < rows.length; r++) {
+    const row = rows[r];
+    if (row.length === 1 && row[0] === "") continue;
+    const o = {};
+    for (let c = 0; c < head.length; c++) o[head[c]] = row[c] ?? "";
+    out.push(o);
+  }
+  out.columns = head;
+  return out;
+}
+
+/* =====================================================================
+   Loading files
+   ===================================================================== */
+const pickedFiles = new Map();   // file name -> File (preferring composition_results_full)
+
+function rankPath(p) {
+  p = (p || "").toLowerCase();
+  if (p.includes("composition_results_full")) return 0;
+  if (p.includes("composition_prep")) return 1;
+  if (/test_|composition_results\//.test(p)) return 5;
+  return 2;
+}
+function addFiles(list) {
+  const wanted = new Set(Object.values(FILES).map(f => f.name));
+  for (const f of list) {
+    if (!wanted.has(f.name)) continue;
+    const prev = pickedFiles.get(f.name);
+    const p = f.webkitRelativePath || f.name;
+    if (!prev || rankPath(p) < rankPath(prev.webkitRelativePath || prev.name) ||
+        (rankPath(p) === rankPath(prev.webkitRelativePath || prev.name) && p.length < (prev.webkitRelativePath || prev.name).length)) {
+      pickedFiles.set(f.name, f);
+    }
+  }
+  loadAll();
+}
+
+async function loadAll() {
+  const note = document.getElementById("loadNote");
+  note.textContent = "Reading files…";
+  for (const [key, spec] of Object.entries(FILES)) {
+    const f = pickedFiles.get(spec.name);
+    if (!f) continue;
+    const p = f.webkitRelativePath || f.name;
+    if (raw[key] && raw[key].path === p && raw[key].size === f.size) continue;
+    try {
+      const text = await f.text();
+      const rows = parseCSV(text);
+      raw[key] = { path: p, size: f.size, rows, objects: key === "perkg" || key === "conf" ? null : toObjects(rows) };
+    } catch (e) {
+      raw[key] = { path: p, error: String(e) };
+    }
+  }
+  renderChips();
+  const missing = Object.entries(FILES).filter(([k, s]) => s.required && !raw[k]);
+  if (missing.length) {
+    note.textContent = "Missing required files: " + missing.map(([, s]) => s.name).join(", ") + ". Choose the composition_results_full folder.";
+    renderWelcome();
+    return;
+  }
+  note.textContent = "Loaded. Add more files any time; the dashboard updates.";
+  try {
+    buildIndexes();
+    renderAll();
+    document.getElementById("exportBtn").hidden = false;
+  } catch (e) {
+    console.error(e);
+    note.textContent = "Could not build the dashboard: " + e.message + ". Check that the files come from the same run.";
+  }
+}
+
+function renderChips() {
+  const box = document.getElementById("fileChips");
+  fill(box, ...Object.entries(FILES).map(([k, s]) => {
+    const r = raw[k];
+    const cls = "chip " + (r && !r.error ? "ok" : "miss") + (s.required ? " req" : "");
+    return h("span", { class: cls, title: r ? (r.error || r.path) : (s.required ? "required" : "optional, not loaded") }, s.name);
+  }));
+}
+
+document.getElementById("pickFolder").addEventListener("click", () => document.getElementById("folderInput").click());
+document.getElementById("pickFiles").addEventListener("click", () => document.getElementById("filesInput").click());
+document.getElementById("folderInput").addEventListener("change", e => addFiles(e.target.files));
+document.getElementById("filesInput").addEventListener("change", e => addFiles(e.target.files));
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => { e.preventDefault(); if (e.dataTransfer?.files?.length) addFiles(e.dataTransfer.files); });
+
+/* =====================================================================
+   Indexes
+   ===================================================================== */
+const objs = k => (raw[k] && raw[k].objects) || [];
+
+function wideToMap(key) {
+  // rows: header ["Z", pid1, pid2, ...]; returns Map pid -> [{Z, v}]
+  const m = new Map();
+  const r = raw[key];
+  if (!r || !r.rows.length) return m;
+  const head = r.rows[0].map(x => x.trim());
+  for (let c = 1; c < head.length; c++) m.set(head[c], []);
+  for (let i = 1; i < r.rows.length; i++) {
+    const row = r.rows[i];
+    const Z = parseInt(row[0], 10);
+    if (!Number.isFinite(Z)) continue;
+    for (let c = 1; c < head.length; c++) {
+      const v = row[c];
+      if (v == null || v === "") continue;
+      m.get(head[c]).push({ Z, v });
+    }
+  }
+  return m;
+}
+
+function buildIndexes() {
+  D.meta = new Map(objs("products").map(r => [str(r.product_id), r]));
+  D.finalIds = [...D.meta.keys()];
+  D.finalSet = new Set(D.finalIds);
+  D.excluded = objs("excluded");
+  D.plist = new Map(objs("plist").filter(r => str(r.product_id)).map(r => [str(r.product_id), r]));
+
+  // composition and grades per product
+  D.withheld = new Set(PUB ? PUB.withheld : []);
+  const pk = wideToMap("perkg");
+  D.perkg = new Map();
+  for (const [pid, list] of pk) D.perkg.set(pid, list.map(x => ({ Z: x.Z, v: num(x.v) })).filter(x => x.v));
+  const cf = wideToMap("conf");
+  D.conf = new Map();
+  for (const [pid, list] of cf) D.conf.set(pid, new Map(list.map(x => [x.Z, grade(x.v)])));
+
+  for (const k of ["p1e", "p2c", "p3r"]) for (const r of objs(k)) r.element = elementLabel(r.element);
+  D.p1e = groupBy(objs("p1e"), r => str(r.product_id));
+  D.p1s = new Map(objs("p1s").map(r => [str(r.product_id), r]));
+  D.p2c = groupBy(objs("p2c"), r => str(r.product_id));
+  D.p2s = new Map(objs("p2s").map(r => [str(r.product_id), r]));
+  D.p3m = new Map(objs("p3m").map(r => [str(r.product_id), r]));
+  D.p3r = groupBy(objs("p3r"), r => str(r.product_id));
+  D.mass = new Map(objs("mass").map(r => [str(r.product_id), r]));
+  for (const r of objs("p2c")) r.decision = str(r.decision).toUpperCase();
+
+  // search logs: the actual logs may hold several ids per row (one call, several products)
+  D.logs = new Map();
+  const addLog = (key, phase, kind) => {
+    for (const r of objs(key)) for (const pid of splitIds(r.product_id)) {
+      if (!D.logs.has(pid)) D.logs.set(pid, []);
+      D.logs.get(pid).push({ ...r, phase, kind });
+    }
+  };
+  addLog("p1act", 1, "actual"); addLog("p2act", 2, "actual"); addLog("p1log", 1, "reported"); addLog("p2log", 2, "reported");
+
+  // origin of every final element value
+  D.firewall = (objs("p2c").columns || []).includes("context_estimate");
+  D.p2ctx = new Map(objs("p2ctx").map(r => [str(r.product_id), r]));
+  D.origin = [];  // {pid, element, origin}
+  for (const pid of D.finalIds) {
+    const p2 = new Map((D.p2c.get(pid) || []).map(r => [r.element, r]));
+    const p3 = new Set((D.p3r.get(pid) || []).map(r => r.element));
+    const els = new Set([...(D.p1e.get(pid) || []).map(r => r.element), ...p2.keys(), ...p3]);
+    for (const el of els) {
+      if (!Z_OF[el]) continue;
+      let o;
+      if (p3.has(el)) o = "Revised in Phase 3";
+      else if (p2.has(el)) {
+        const d = p2.get(el).decision;
+        if (D.firewall && P2[p2code(d)]) o = P2[p2code(d)].origin;
+        else o = d === "KEEP_ECOINVENT" ? "Taken from ecoinvent"
+          : d === "REVISED" ? "Revised in Phase 2"
+          : d === "UNRESOLVED" ? "Unresolved in Phase 2"
+          : d === "NO_ECOINVENT_VALUE" ? "Phase 1, no ecoinvent value"
+          : "Phase 1, kept after comparison";
+      } else o = "Phase 1, not assessed in Phase 2";
+      D.origin.push({ pid, element: el, origin: o });
+    }
+  }
+}
+
+function nameOf(pid) {
+  const m = D.meta.get(pid) || D.plist.get(pid);
+  if (m && str(m.product_name)) return str(m.product_name);
+  const ex = D.excluded.find(r => str(r.product_id) === pid);
+  return ex ? str(ex.product_name) : pid;
+}
+function unitOf(pid) { const m = D.meta.get(pid) || D.plist.get(pid); return m ? str(m.unit) : ""; }
+function productLink(pid) {
+  return h("button", { class: "linkish", type: "button", onclick: () => openProduct(pid) }, nameOf(pid));
+}
+
+
+/* =====================================================================
+   Definitions of every tag and label on the page
+   ===================================================================== */
+const GLOSSARY_GROUPS = [
+  ["Confidence grades", {
+    "A": "Fixed by stoichiometry or by a standard that defines the composition.",
+    "B": "Taken from a specific primary source for this product (standard, datasheet, safety data sheet, measured analysis, EPD) that was opened during the run.",
+    "C": "From an analogous product, a review or typical values; major elements plausible within about ±30%.",
+    "D": "Engineering judgement with weak or no direct evidence; major elements may be off by more than 30%, or elements may be missing.",
+    "no grade": "No grade is attached to this value, for example H and O created when a water row was converted into elements.",
+    "Final grade": "For an element: the latest grade given (Phase 3, else Phase 2, else Phase 1). For a product: the worst grade among its elements above 0.10 kg/kg, or the worst of all its elements if none is that large.",
+  }],
+  ["Phase 1: how the estimate was made", {
+    "STOICH": "Calculated from the chemical formula and purity.",
+    "ULTIMATE": "From an ultimate or proximate analysis (C, H, N, S, O and ash), typical for fuels, biomass and organics.",
+    "OXIDE": "From an oxide analysis (e.g. SiO2, CaO) converted into elements, typical for cement, glass, ceramics, minerals and slags.",
+    "MATERIAL_BOM": "First a breakdown into materials (steel, plastics, concrete…), then each material converted into elements, typical for devices and infrastructure.",
+    "DIRECT": "Element contents taken directly from a source.",
+    "In scope": "The product has a physical mass, so a composition was estimated.",
+    "IN_SCOPE": "The product has a physical mass, so a composition was estimated.",
+    "Out of scope": "Claude judged that the product has no physical mass (energy, a service), so no composition was estimated.",
+    "OUT_OF_SCOPE": "Claude judged that the product has no physical mass (energy, a service), so no composition was estimated.",
+    "Scope unclear": "Claude was unsure whether the product has a physical mass and said so; it may still have given an estimate.",
+    "SCOPE_UNCLEAR": "Claude was unsure whether the product has a physical mass and said so; it may still have given an estimate.",
+    "skipped by unit": "Marked out of scope by the script without asking Claude, because its unit has no physical mass (kWh, MJ, t·km, hour, ha…).",
+    "recall suspected": "Claude suspected it was recalling an ecoinvent value from training rather than deriving it independently.",
+    "useful": "Claude's own verdict on a search: it found the value needed.",
+    "partial": "Claude's own verdict on a search: it found related but incomplete information.",
+    "nothing": "Claude's own verdict on a search: it found nothing usable.",
+    "Web searches": "Searches Claude Code actually ran, from its own tool log.",
+    "Pages fetched": "Web pages Claude Code actually opened, from its own tool log.",
+  }],
+  ["Phase 2: evidence from ecoinvent", {
+    "STATED_PROPERTY": "ecoinvent states the value as a property of this product (e.g. carbon content, water content, an element content).",
+    "STATED_COMMENT": "ecoinvent states the composition in its documentation text.",
+    "INFERRED_FROM_INPUTS": "Claude derived the value from ecoinvent's inputs and their amounts (an element or mass balance). Allowed under the current rules; the planned firewall forbids it.",
+    "no ecoinvent evidence": "ecoinvent gave no information on this element.",
+  }],
+  ["Phase 2: decisions (current rules)", {
+    "NO_ECOINVENT_VALUE": "ecoinvent says nothing about this element; the Phase 1 value is carried forward.",
+    "KEEP_PHASE1": "After testing both, the Phase 1 value is the better supported; it is kept.",
+    "KEEP_ECOINVENT": "After testing both, ecoinvent's value (stated or inferred from inputs) is the better supported; it replaces the Phase 1 value.",
+    "REVISED": "Neither value held up; Claude gave a new value with an explanation.",
+    "UNRESOLVED": "The evidence could not settle it; both values are recorded. The final value is whatever Claude put in final_best (see the breakdown in the decision tree).",
+  }],
+  ["Phase 2: decisions (planned firewall, for the review)", {
+    "ECOINVENT_SILENT": "ecoinvent states no composition value for this element; the estimate stays. An element is never removed for lack of data.",
+    "AGREE": "ecoinvent's stated value agrees with the estimate after basis conversion; the estimate stays and its grade is not raised.",
+    "REVISED_EVIDENCE": "The values disagree and independent evidence gives a third value, which becomes final.",
+    "Context": "The estimate after Phase 2 read what one unit physically comprises (from input names and documentation only). Equal to the Phase 1 value when the scope did not change.",
+    "Independent?": "Whether the evidence used to settle a disagreement is independent of ecoinvent (Y), derived from it (N) or unclear.",
+  }],
+  ["Phase 3: actions, flags and mass choices", {
+    "none": "The element sum was within tolerance; the composition was not changed.",
+    "revise_element": "One element was changed because a clear error (unit, basis, typo) or evidence pointed to it.",
+    "rescale": "The grade C and D elements were rescaled proportionally so the composition sums to 1 kg/kg (all elements if all are grade A or B). No element is removed.",
+    "revision": "Revision method: one element changed on its own.",
+    "investigate": "Earlier rules only: the conflict was left for manual checking. The current rules resolve every conflict automatically.",
+    "revise_total_mass": "Earlier rules only: Claude proposed a different total mass but did not apply it.",
+    "SUM_ERROR": "The elements did not sum to 1.000 ± 0.01 kg/kg.",
+    "ELEMENT_MISMATCH_PROPERTY": "An element mass per unit disagrees with a property ecoinvent states per unit (e.g. carbon content).",
+    "WATER_BASIS_CONFLICT": "Water or a property was on a different basis (wet versus dry) than the estimate.",
+    "IMPLAUSIBLE_ELEMENT": "An element value is physically implausible for this product.",
+    "MISSING_ELEMENT": "An element that should be present is missing from the composition.",
+    "IMPLAUSIBLE_UNIT_MASS": "The total mass per unit implies an implausible density, unit weight or areal mass.",
+    "MY_TOTAL_SUSPECT": "Your total mass looks wrong for this product. Under the current rules this is set whenever your total is not the one chosen.",
+    "UNIT_MISMATCH": "The unit of the mass or the product does not match what the composition assumes.",
+    "SERVICE_NO_MASS": "Phase 3 judged the product to be a service (processing, transport, treatment…) with no physical mass; its total is set to 0.",
+    "USER_TOTAL": "Your total mass is used: it agrees with the composition, or it was judged the more plausible of the two.",
+    "COMPOSITION_IMPLIED": "The mass implied by the composition estimate (its assumed unit mass or density) was judged more plausible than your total and is used instead.",
+    "OTHER_EVIDENCE": "Both masses were judged implausible; a better-supported value from other evidence is used.",
+    "Within tolerance": "Whether the composition passed Phase 3's checks without changes (Y) or not (N).",
+    "Sum (kg/kg)": "The sum of all element values per kg of product before Phase 3 fixed it.",
+    "Plausible total": "The total mass per reference unit chosen in Phase 3; element masses per unit are scaled to add up to it.",
+    "Composition-implied mass": "The mass of one reference unit implied by the composition estimate and its assumptions.",
+  }],
+  ["Total masses", {
+    "reconciled": "Your reconciled mass from total_mass.csv.",
+    "assumed (1 kg per kg)": "Missing from your reconciliation; the product is measured in kg, so 1 kg per kg is assumed.",
+    "estimated by Claude": "Missing from your reconciliation and not measured in kg; estimated in the mass phase.",
+    "replaced in Phase 3": "Phase 3 judged another total more plausible than the input mass and used it (see mass choice).",
+    "missing": "No mass is available for this product.",
+    "not in final matrices": "The product is not in the final matrices, so no mass source applies.",
+    "INPUT_SUM": "Mass phase basis: the sum of ecoinvent's material inputs per unit, minus energy, auxiliaries and losses.",
+    "DENSITY": "Mass phase basis: a density (or areal mass) times one reference unit.",
+    "DATASHEET": "Mass phase basis: a manufacturer or technical datasheet.",
+    "ANALOGY": "Mass phase basis: an analogous product.",
+    "JUDGEMENT": "Mass phase basis: engineering judgement.",
+  }],
+  ["Where final values come from", {
+    "Phase 1, kept after comparison": "Phase 2 compared the Phase 1 value with ecoinvent and kept it (KEEP_PHASE1).",
+    "Phase 1, no ecoinvent value": "ecoinvent said nothing about the element; the Phase 1 value stands (NO_ECOINVENT_VALUE).",
+    "Phase 1, not assessed in Phase 2": "Phase 2 did not list the element; the Phase 1 value was kept by the post-processing.",
+    "Taken from ecoinvent": "Phase 2 replaced the Phase 1 value with ecoinvent's (KEEP_ECOINVENT).",
+    "Revised in Phase 2": "Phase 2 gave a new value (REVISED).",
+    "Unresolved in Phase 2": "Phase 2 could not settle it (UNRESOLVED); the final value is Claude's final_best.",
+    "Revised in Phase 3": "Phase 3 changed the value to fix the element sum.",
+    "Estimate kept: ecoinvent silent": "Firewall: ECOINVENT_SILENT.", "Estimate kept: agrees with ecoinvent": "Firewall: AGREE.",
+    "Estimate kept against ecoinvent": "Firewall: KEEP_PHASE1 with independent evidence.", "ecoinvent value adopted (independent support)": "Firewall: KEEP_ECOINVENT.",
+    "Revised from independent evidence": "Firewall: REVISED_EVIDENCE.", "Unresolved: estimate kept": "Firewall: UNRESOLVED.",
+    "Phase 1 value": "Which value won: the final value equals the Phase 1 value.",
+    "ecoinvent value": "Which value won: the final value equals ecoinvent's value.",
+    "same as both": "Which value won: Phase 1 and ecoinvent already gave the same value.",
+    "other value": "Which value won: the final value differs from both.",
+    "removed": "Which value won: the element was set to 0 although Phase 1 had estimated it.",
+  }],
+  ["Final files and other labels", {
+    "Unchanged": "Neither Phase 2 nor Phase 3 changed any element value of this product.",
+    "Phase 2": "Only Phase 2 changed element values.", "Phase 3": "Only Phase 3 changed element values.",
+    "Phases 2 and 3": "Both phases changed element values.",
+    "already in H and O": "The water row was only a memo; its water is already inside H and O.",
+    "added to H and O": "The water was not counted in H and O, so it was converted into H (11.19%) and O (88.81%).",
+    "unclear: left out": "The mass balance fits neither reading of the water row; it was left out.",
+    "no water row": "The estimate had no separate water row.",
+    "Element sum": "The sum of the element values in the final matrix per kg of product.",
+    "Non-element mass left out": "Mass in rows that are not single elements (unresolved, other_trace, grouped rare earths) and could not be assigned.",
+    "Per-unit rescale factor": "Factor applied before multiplying by the total mass, so element masses per unit add up to the total (non-element mass is spread proportionally).",
+    "kg/kg": "Kilograms of element per kilogram of product.",
+    "reference unit": "The unit ecoinvent uses for the product: kg, unit, m³, m², km, l and so on.",
+    "Loaded file": "Green file names at the top are loaded; dashed names are optional and not loaded; red names are required and missing.",
+    "withheld": "Public version only: the value was taken from ecoinvent (KEEP_ECOINVENT, or the final value equals ecoinvent's), so it is not published. Sums from which it could be recalculated are left out too.",
+  }],
+];
+const GLOSSARY = Object.fromEntries(GLOSSARY_GROUPS.flatMap(([, g]) => Object.entries(g)));
+const GLOSSARY_FIREWALL = {
+  "KEEP_PHASE1": "Firewall: the values disagree and evidence independent of ecoinvent supports the estimate, which stays (a potential ecoinvent error).",
+  "KEEP_ECOINVENT": "Firewall: the values disagree and evidence independent of ecoinvent supports ecoinvent's stated value, which becomes final.",
+  "UNRESOLVED": "Firewall: the values disagree and there is no independent evidence; the estimate stays and ecoinvent's value is recorded.",
+};
+function defOf(t) { t = str(t); return (D.firewall && GLOSSARY_FIREWALL[t]) || GLOSSARY[t] || null; }
+function term(t, label) {
+  const d = defOf(t);
+  return d ? h("span", { class: "def", title: d }, label ?? t) : (label ?? t);
+}
+function flagTag(f) {
+  const d = defOf(f);
+  return h("span", { class: "tag" + (/SUSPECT|MISMATCH|IMPLAUSIBLE/.test(f) ? " warn" : "") + (d ? " def" : ""), title: d }, f);
+}
+
+/* =====================================================================
+   Charts
+   ===================================================================== */
+const PALETTE = ["--p1", "--p2", "--grade-c", "--p3", "--grade-d", "--pm", "--grade-b", "--grade-a", "--ink-soft"];
+const cssVar = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+function donut(entries, colorFor) {
+  // entries: [[label, count], ...]
+  const total = entries.reduce((s, [, v]) => s + v, 0);
+  const size = 150, r = 66, w = 22, c = size / 2;
+  const g = svg("svg", { width: size, height: size, viewBox: `0 0 ${size} ${size}`, role: "img",
+    "aria-label": entries.map(([l, v]) => `${l}: ${v}`).join("; ") });
+  let a0 = -Math.PI / 2;
+  entries.forEach(([label, v], i) => {
+    if (!v) return;
+    const frac = v / total;
+    const a1 = a0 + frac * 2 * Math.PI;
+    const color = colorFor ? colorFor(label, i) : cssVar(PALETTE[i % PALETTE.length]);
+    let path;
+    if (frac >= 0.9999) {
+      path = svg("circle", { cx: c, cy: c, r: r - w / 2, fill: "none", stroke: color, "stroke-width": w });
+    } else {
+      const ro = r, ri = r - w, large = a1 - a0 > Math.PI ? 1 : 0;
+      const p = (rad, a) => `${c + rad * Math.cos(a)} ${c + rad * Math.sin(a)}`;
+      path = svg("path", { d: `M ${p(ro, a0)} A ${ro} ${ro} 0 ${large} 1 ${p(ro, a1)} L ${p(ri, a1)} A ${ri} ${ri} 0 ${large} 0 ${p(ri, a0)} Z`, fill: color });
+    }
+    path.append(svg("title", {}, `${label}: ${int(v)} (${pct(v, total)})`));
+    g.append(path);
+    a0 = a1;
+  });
+  g.append(svg("text", { x: c, y: c - 2, "text-anchor": "middle", "font-size": 20, "font-weight": 700, fill: cssVar("--ink") }, int(total)));
+  g.append(svg("text", { x: c, y: c + 16, "text-anchor": "middle", "font-size": 11, fill: cssVar("--ink-soft") }, "total"));
+  const legend = h("ul", { class: "legend" }, entries.map(([label, v], i) =>
+    h("li", {}, h("span", { class: "sw", style: `background:${colorFor ? colorFor(label, i) : cssVar(PALETTE[i % PALETTE.length])}` }),
+      h("span", {}, term(label)), h("span", { class: "v" }, `${int(v)} (${pct(v, total)})`))));
+  return h("div", { class: "donut" }, g, legend);
+}
+
+function bars(entries, color) {
+  const max = Math.max(1, ...entries.map(([, v]) => v));
+  return h("div", { class: "bars" }, entries.map(([label, v]) =>
+    h("div", { class: "bar", title: `${label}: ${int(v)}` },
+      h("span", { class: "lab" }, term(label)),
+      h("span", { class: "track" }, h("span", { class: "fill", style: `display:block;width:${100 * v / max}%;background:${color || "var(--accent)"}` })),
+      h("span", { class: "num" }, int(v)))));
+}
+
+function gradeBar(counts, total) {
+  const order = ["A", "B", "C", "D"];
+  const none = total - order.reduce((s, g) => s + (counts.get(g) || 0), 0);
+  const parts = order.map(g => [g, counts.get(g) || 0]).concat(none > 0 ? [["none", none]] : []);
+  return h("div", {},
+    h("div", { class: "gradebar", role: "img", "aria-label": parts.map(([g, v]) => `${g}: ${v}`).join(", ") },
+      parts.filter(([, v]) => v).map(([g, v]) => h("span", { class: "g-" + g, style: `flex:${v}`, title: `${g === "none" ? "no grade" : "grade " + g}: ${int(v)} (${pct(v, total)})` }, v / total > 0.05 ? g : ""))),
+    h("div", { class: "muted", style: "font-size:13px" }, parts.map(([g, v]) => `${g === "none" ? "no grade" : g} ${int(v)} (${pct(v, total)})`).join("   ")));
+}
+
+const ORIGIN_COLORS = {
+  "Phase 1, kept after comparison": "--p1", "Phase 1, no ecoinvent value": "--grade-b", "Phase 1, not assessed in Phase 2": "--ink-soft",
+  "Taken from ecoinvent": "--p2", "Revised in Phase 2": "--grade-c", "Unresolved in Phase 2": "--grade-d", "Revised in Phase 3": "--p3",
+  "Estimate kept: ecoinvent silent": "--grade-b", "Estimate kept: agrees with ecoinvent": "--p1",
+  "Estimate kept against ecoinvent": "--grade-a", "ecoinvent value adopted (independent support)": "--p2",
+  "Revised from independent evidence": "--grade-c", "Unresolved: estimate kept": "--grade-d",
+};
+
+/* Phase 2 decision tree (qualitative firewall). Each code: the path through the tree and what wins. */
+const STEP_STATED = "ecoinvent states a composition value";
+const STEP_AGREE = "the values agree after basis conversion";
+const P2 = {
+  ECOINVENT_SILENT: { path: [STEP_STATED + ": no"], wins: "the estimate", why: "No data is not evidence: an element is never removed or reduced because ecoinvent says nothing about it.",
+    origin: "Estimate kept: ecoinvent silent", color: "--grade-b" },
+  AGREE: { path: [STEP_STATED + ": yes", STEP_AGREE + ": yes"], wins: "the estimate", why: "The final value stays independent of ecoinvent; the agreement is recorded but does not raise the grade.",
+    origin: "Estimate kept: agrees with ecoinvent", color: "--p1" },
+  KEEP_PHASE1: { path: [STEP_STATED + ": yes", STEP_AGREE + ": no", "independent evidence supports the estimate"], wins: "the estimate",
+    why: "A source independent of ecoinvent backs the estimate: a potential ecoinvent error.", origin: "Estimate kept against ecoinvent", color: "--grade-a" },
+  KEEP_ECOINVENT: { path: [STEP_STATED + ": yes", STEP_AGREE + ": no", "independent evidence supports ecoinvent"], wins: "the ecoinvent value",
+    why: "A source independent of ecoinvent backs ecoinvent's stated value.", origin: "ecoinvent value adopted (independent support)", color: "--p2" },
+  REVISED_EVIDENCE: { path: [STEP_STATED + ": yes", STEP_AGREE + ": no", "independent evidence gives another value"], wins: "the independent value",
+    why: "The best independent evidence wins over both.", origin: "Revised from independent evidence", color: "--grade-c" },
+  UNRESOLVED: { path: [STEP_STATED + ": yes", STEP_AGREE + ": no", "no independent evidence"], wins: "the estimate (ecoinvent value recorded)",
+    why: "ecoinvent cannot settle a disagreement with itself; without an independent source the estimate stays and the conflict is flagged.",
+    origin: "Unresolved: estimate kept", color: "--grade-d" },
+};
+const P2_ALIAS = { NO_ECOINVENT_VALUE: "ECOINVENT_SILENT" };
+const p2code = d => P2_ALIAS[d] || d;
+const sortDesc = m => [...m.entries()].sort((a, b) => b[1] - a[1]);
+
+/* =====================================================================
+   Tables with filtering, sorting and paging
+   ===================================================================== */
+function table(cols, rows, opts = {}) {
+  cols = cols.filter(Boolean);
+  const page = opts.pageSize || 50;
+  let shown = page;
+  const tbody = h("tbody");
+  const foot = h("div", { class: "tablefoot" });
+  const draw = () => {
+    fill(tbody, ...rows.slice(0, shown).map(r => h("tr", {}, cols.map(c =>
+      h("td", { class: c.cls || "" }, c.render ? c.render(r) : term(str(r[c.key])))))));
+    fill(foot, 
+      h("span", {}, rows.length ? `Showing ${int(Math.min(shown, rows.length))} of ${int(rows.length)}` : "No rows match."),
+      shown < rows.length ? h("button", { class: "btn quiet", type: "button", onclick: () => { shown += page * 2; draw(); } }, "Show more") : null);
+  };
+  draw();
+  return h("div", {}, h("div", { class: "tablewrap" },
+    h("table", {}, h("thead", {}, h("tr", {}, cols.map(c => h("th", { class: c.cls || "" }, c.label)))), tbody)), foot);
+}
+
+function filterable(container, buildRows, cols, filters, opts) {
+  // filters: [{label, key, values}] select boxes; plus a text search across product name and given text keys
+  const state = { q: "" };
+  const holder = h("div");
+  const controls = h("div", { class: "controls" },
+    h("input", { type: "search", placeholder: opts.placeholder || "Search product, element or reason", "aria-label": "Search",
+      oninput: e => { state.q = e.target.value.toLowerCase(); redraw(); } }),
+    filters.map(f => h("label", {}, h("span", { class: "muted", style: "margin-right:6px" }, f.label),
+      h("select", { onchange: e => { state[f.key] = e.target.value; redraw(); } },
+        h("option", { value: "" }, "All"), f.values.map(v => h("option", { value: v }, v))))));
+  const redraw = () => {
+    let rows = buildRows();
+    for (const f of filters) if (state[f.key]) rows = rows.filter(r => f.match ? f.match(r, state[f.key]) : str(r[f.key]) === state[f.key]);
+    if (state.q) rows = rows.filter(r => (opts.text || []).some(k => (k === "product_id" ? nameOf(str(r.product_id)) + " " + r.product_id : str(r[k])).toLowerCase().includes(state.q)));
+    fill(holder, table(cols, rows, opts));
+  };
+  container.append(controls, holder);
+  redraw();
+}
+
+/* =====================================================================
+   Panels
+   ===================================================================== */
+function figure(n, label) { return h("div", { class: "fig" }, h("div", { class: "n" }, n), h("div", { class: "l" }, label)); }
+function block(title, ...kids) { return h("div", { class: "block" }, title ? h("h3", {}, title) : null, ...kids); }
+
+function renderWelcome() {
+  const p = document.getElementById("panel-overview");
+  fill(p, h("div", { class: "welcome block" },
+    h("h2", {}, "Load your results"),
+    h("p", {}, "This page reads the CSV files written by the pipeline and the notebook. They stay on your computer."),
+    h("ol", {},
+      h("li", {}, "Choose the ", h("code", {}, "composition_results_full"), " folder. The page picks out the files it needs and ignores the rest."),
+      h("li", {}, "Add ", h("code", {}, "product_list.csv"), " from ", h("code", {}, "composition_prep"), " with “Add files”, so products outside the final matrices have names."),
+      h("li", {}, "Run the notebook's post-processing cells first, so the final files are up to date.")),
+    h("p", { class: "muted" }, "Green file names above are loaded; dashed ones are optional and not loaded yet.")));
+}
+
+function renderAll() {
+  renderOverview(); renderPhase1(); renderPhase2(); renderPhase3(); renderMasses(); renderRules(); renderExplorer(); renderDefs();
+}
+
+/* ---------- overview ---------- */
+function renderOverview() {
+  const p = document.getElementById("panel-overview");
+  const p1 = objs("p1s");
+  const auto = p1.filter(r => /auto/i.test(str(r.scope_status))).length;
+  const estimated = p1.length - auto;
+  const oos = p1.filter(r => /OUT_OF_SCOPE/i.test(str(r.scope_status)) && !/auto/i.test(str(r.scope_status))).length;
+  const all = D.plist.size || null;
+  const n2 = D.p2s.size || new Set(objs("p2c").map(r => str(r.product_id))).size;
+  const n3 = D.p3m.size;
+  const nFinal = D.finalIds.length;
+
+  const stage = (cls, n, what, note) => h("div", { class: "stage " + cls }, h("div", { class: "n" }, int(n)), h("div", { class: "what" }, what), h("div", { class: "note" }, note));
+  const pipeline = h("div", { class: "pipeline" },
+    stage("s0", all ?? p1.length, "Products", all ? `in product_list.csv; ${int(auto)} skipped by unit` : `in Phase 1; ${int(auto)} skipped by unit`),
+    stage("s1", estimated, "Phase 1 estimated", `${int(oos)} judged out of scope`),
+    stage("s2", n2, "Phase 2 compared", "with ecoinvent's properties and inputs"),
+    stage("s3", n3, "Phase 3 checked", "against the total mass per unit"),
+    stage("s4", nFinal, "In the final matrices", `${int(D.excluded.length)} excluded without any element`));
+
+  const fg = countBy(D.finalIds, pid => grade(D.meta.get(pid).final_confidence));
+  const srcCount = countBy(D.finalIds, pid => massSource(pid));
+  const originCount = countBy(D.origin, r => r.origin);
+  const routeCount = countBy(D.finalIds, pid => str((D.p1s.get(pid) || {}).route).toUpperCase() || "unknown");
+  const labelCount = countBy(objs("p2c").filter(r => D.finalSet.has(str(r.product_id)) && Z_OF[r.element]),
+    r => str(r.ecoinvent_label).toUpperCase() || "no ecoinvent evidence");
+
+  const changed = countBy(D.finalIds, pid => str(D.meta.get(pid).changed_in) || "unchanged");
+  const incomplete = D.finalIds.filter(pid => (num(D.meta.get(pid).non_element_mass_left_out) || 0) > 0.01).length;
+
+  fill(p, 
+    h("h2", {}, "Run overview"),
+    h("p", { class: "lede" }, "From all ecoinvent products to the final composition matrices, and where the final numbers came from."),
+    pipeline,
+    h("div", { class: "grid" },
+      block("Final confidence grade", gradeBar(fg, nFinal),
+        h("p", { class: "muted", style: "font-size:13px;margin:6px 0 0" }, "Worst grade among each product's elements above 0.10 kg/kg.")),
+      block("Changed by",
+        bars([["Unchanged", changed.get("unchanged") || 0], ["Phase 2", changed.get("phase2") || 0],
+              ["Phase 3", changed.get("phase3") || 0], ["Phases 2 and 3", changed.get("phase2+phase3") || 0]], "var(--p2)"),
+        h("p", { class: "muted", style: "font-size:13px;margin:10px 0 0" },
+          `${int(incomplete)} ${incomplete === 1 ? "product has" : "products have"} (${pct(incomplete, nFinal)}) more than 0.01 kg/kg in rows that could not be assigned to elements.`))),
+    h("div", { class: "grid" },
+      block("Where each final element value comes from",
+        donut(sortDesc(originCount), l => cssVar(ORIGIN_COLORS[l] || "--ink-soft")),
+        h("p", { class: "muted", style: "font-size:13px;margin:10px 0 0" }, "Counted per product and element, products in the final matrices.")),
+      block("How Phase 1 derived the estimates", donut(sortDesc(routeCount)),
+        h("p", { class: "muted", style: "font-size:13px;margin:10px 0 0" }, "STOICH: chemical formula. ULTIMATE: ultimate analysis. OXIDE: oxide analysis. MATERIAL_BOM: materials, then elements. DIRECT: element contents from a source."))),
+    h("div", { class: "grid" },
+      block("ecoinvent evidence Phase 2 compared against", labelCount.size ? donut(sortDesc(labelCount)) : h("p", { class: "empty" }, "Load phase2_comparison.csv.")),
+      block("Source of the total mass per unit", donut(sortDesc(srcCount), l =>
+        cssVar(/^reconciled/.test(l) ? "--grade-a" : /^assumed/.test(l) ? "--grade-c" : /^estimated/.test(l) ? "--pm" : "--ink-soft")))));
+}
+
+/* ---------- phase 1 ---------- */
+function renderPhase1() {
+  const p = document.getElementById("panel-phase1");
+  const s = objs("p1s");
+  const est = s.filter(r => !/auto/i.test(str(r.scope_status)));
+  const scope = countBy(est, r => { const x = str(r.scope_status).toUpperCase();
+    return x.includes("OUT_OF_SCOPE") ? "Out of scope" : x.includes("UNCLEAR") ? "Scope unclear" : "In scope"; });
+  const g1 = countBy(est, r => grade(r.overall_confidence));
+  const routes = countBy(est, r => str(r.route).toUpperCase() || null);
+  const recall = new Set(objs("p1e").filter(r => truthy(r.recall_suspected)).map(r => str(r.product_id)));
+  const act = objs("p1act");
+  const fetches = act.filter(r => /fetch/i.test(str(r.title))).length;
+  const searches = act.filter(r => !/fetch/i.test(str(r.title)) && (/search/i.test(str(r.title)) || str(r.query))).length;
+  const searched = new Set(act.flatMap(r => splitIds(r.product_id)));
+  const reported = countBy(objs("p1log"), r => str(r.result).toLowerCase() || null);
+
+  const box = h("div");
+  fill(p, 
+    h("h2", {}, "Phase 1: independent estimate"),
+    h("p", { class: "lede" }, "Claude estimated each product's composition from its name and producers only, without ecoinvent data, searching the web when it could not reach grade A or B from knowledge."),
+    block(null, h("div", { class: "figs" },
+      figure(int(est.length), "products sent to Claude"),
+      figure(int(scope.get("In scope") || 0), "in scope"),
+      figure(int(scope.get("Scope unclear") || 0), "scope unclear"),
+      figure(int(scope.get("Out of scope") || 0), "out of scope (Claude)"),
+      figure(int(searched.size), "products with a recorded web search or fetch"),
+      figure(int(recall.size), "products where Claude suspected recalling ecoinvent"))),
+    h("div", { class: "grid" },
+      block("Phase 1 grade", gradeBar(g1, est.length)),
+      block("Derivation route", bars(sortDesc(routes), "var(--p1)")),
+      block("Searches", act.length
+        ? bars([["Web searches", searches], ["Pages fetched", fetches]], "var(--p1)")
+        : h("p", { class: "empty" }, "Load phase1_search_log_actual.csv."),
+        reported.size ? h("div", { style: "margin-top:14px" }, h("div", { class: "muted", style: "font-size:13px;margin-bottom:6px" }, "Claude's own verdict on its searches"), bars(sortDesc(reported), "var(--p1)")) : null)),
+    block("Products in Phase 1", box));
+
+  const rows = est.map(r => ({ ...r, product_id: str(r.product_id), _grade: grade(r.overall_confidence),
+    _scope: str(r.scope_status).replace(/\s*\(.*$/, "") }));
+  filterable(box, () => rows, [
+    { label: "Product", cls: "prod", render: r => productLink(r.product_id) },
+    { label: "Unit", render: r => unitOf(r.product_id) },
+    { label: "Scope", key: "_scope" },
+    { label: "Route", key: "route" },
+    { label: "Grade", render: r => gradePill(r._grade) },
+    { label: "Key assumptions", cls: "reason", render: r => str(r.key_assumptions) },
+  ], [
+    { label: "Grade", key: "_grade", values: ["A", "B", "C", "D"] },
+    { label: "Route", key: "route", values: [...routes.keys()].sort() },
+    { label: "Scope", key: "_scope", values: [...new Set(rows.map(r => r._scope))].sort() },
+  ], { text: ["product_id", "key_assumptions", "route"], placeholder: "Search product or assumption" });
+}
+
+/* ---------- phase 2 ---------- */
+function renderPhase2() {
+  const p = document.getElementById("panel-phase2");
+  const c = objs("p2c");
+  if (!c.length) { fill(p, h("h2", {}, "Phase 2"), h("p", { class: "empty" }, "Load phase2_comparison.csv.")); return; }
+  const dec = countBy(c, r => r.decision || "none");
+  const lab = countBy(c, r => str(r.ecoinvent_label).toUpperCase() || "no ecoinvent evidence");
+  const rowsChanged = c.filter(r => {
+    const a = num(r.phase1_best), b = num(r.final_best);
+    const ctx = num(r.context_estimate);
+    return ["KEEP_ECOINVENT", "REVISED", "UNRESOLVED", "REVISED_EVIDENCE"].includes(r.decision)
+      || (a != null && b != null && Math.abs(a - b) > 1e-9) || (a != null && ctx != null && Math.abs(a - ctx) > 1e-9);
+  }).map(r => {
+    const a = num(r.phase1_best), b = num(r.final_best);
+    return { ...r, product_id: str(r.product_id), _a: a, _b: b, _d: (a != null && b != null) ? b - a : null,
+      _rel: (a && b != null) ? (b - a) / Math.abs(a) : null, _g: grade(r.final_confidence) };
+  }).sort((x, y) => Math.abs(y._d ?? 0) - Math.abs(x._d ?? 0));
+  const prodChanged = new Set(rowsChanged.map(r => r.product_id));
+  const basis = objs("p2s").filter(r => truthy(r.basis_issues_found)).length;
+
+  const box = h("div");
+  fill(p, 
+    h("h2", {}, "Phase 2: comparison with ecoinvent"),
+    h("p", { class: "lede" }, D.firewall
+      ? "Each estimate was compared only with compositions ecoinvent states for the product. Input names and documentation were used qualitatively, to understand what the product physically comprises; no amounts were used. The Decision rules tab shows the tree."
+      : "These results come from the earlier rules, where Phase 2 could also reason from ecoinvent's inputs and amounts. Each Phase 1 value was kept, replaced or revised with a stated reason."),
+    block(null, h("div", { class: "figs" },
+      figure(int(D.p2s.size || new Set(c.map(r => str(r.product_id))).size), "products compared"),
+      figure(int(c.length), "element values compared"),
+      figure(int(rowsChanged.length), "element values changed or left unresolved"),
+      figure(int(prodChanged.size), "products with at least one change"),
+      figure(int(basis), "products with a wet/dry basis issue"))),
+    h("div", { class: "grid" },
+      block("Decisions per element value", bars(sortDesc(dec), "var(--p2)")),
+      block("ecoinvent evidence used", bars(sortDesc(lab), "var(--p2)"),
+        h("p", { class: "muted", style: "font-size:13px;margin:10px 0 0" }, "STATED_PROPERTY: a property in the dataset. STATED_COMMENT: given in the documentation. INFERRED_FROM_INPUTS: an element balance over the exchanges."))),
+    block("What changed in Phase 2, and why", h("p", { class: "muted", style: "margin-top:0" }, "Largest absolute changes first. Values in kg per kg of product."), box));
+
+  filterable(box, () => rowsChanged, [
+    { label: "Product", cls: "prod", render: r => productLink(r.product_id) },
+    { label: "Element", key: "element" },
+    { label: "Phase 1", cls: "num", render: r => fmt(r._a) },
+    D.firewall ? { label: "Context", cls: "num", render: r => fmt(num(r.context_estimate)) } : null,
+    { label: "ecoinvent", cls: "num", render: r => fmt(num(r.ecoinvent_value)) },
+    { label: "Final", cls: "num", render: r => fv(r.final_best) },
+    { label: "Change", cls: "num", render: r => r._rel == null ? "–" : h("span", { class: r._rel > 0 ? "up" : "down" }, (r._rel > 0 ? "+" : "") + (100 * r._rel).toFixed(0) + "%") },
+    { label: "Decision", key: "decision" },
+    { label: "Evidence", key: "ecoinvent_label" },
+    { label: "Grade", render: r => gradePill(r._g) },
+    (PUB ? null : { label: "Reason", cls: "reason", key: "reason" }),
+  ], [
+    { label: "Decision", key: "decision", values: [...dec.keys()].sort() },
+    { label: "Evidence", key: "ecoinvent_label", values: [...new Set(rowsChanged.map(r => str(r.ecoinvent_label)).filter(Boolean))].sort() },
+    { label: "Element", key: "element", values: [...new Set(rowsChanged.map(r => r.element))].sort((a, b) => (Z_OF[a] || 999) - (Z_OF[b] || 999)) },
+  ], { text: ["product_id", "element", "reason"] });
+}
+
+/* ---------- phase 3 ---------- */
+function renderPhase3() {
+  const p = document.getElementById("panel-phase3");
+  const m = objs("p3m");
+  if (!m.length) { fill(p, h("h2", {}, "Phase 3"), h("p", { class: "empty" }, "Load phase3_mass_check.csv.")); return; }
+  const act = countBy(m, r => str(r.action).toLowerCase() || "none");
+  const flags = countBy(m.flatMap(r => splitFlags(r.flags)), f => f);
+  const within = m.filter(r => truthy(r.within_tolerance)).length;
+  const rev = objs("p3r").map(r => ({ ...r, product_id: str(r.product_id), _a: num(r.old_best), _b: num(r.new_best) }));
+  const methods = countBy(rev, r => str(r.method).toLowerCase() || "unspecified");
+
+  const revBox = h("div"), checkBox = h("div");
+  fill(p, 
+    h("h2", {}, "Phase 3: mass check"),
+    h("p", { class: "lede" }, "The composition was checked against the total mass per reference unit: does it sum to 1 kg/kg, does it match ecoinvent's stated properties per unit, and is the implied mass plausible?"),
+    block(null, h("div", { class: "figs" },
+      figure(int(m.length), "products checked"),
+      figure(pct(within, m.length), "within tolerance"),
+      figure(int(new Set(rev.map(r => r.product_id)).size), "products with revised elements"),
+      figure(int(rev.length), "element values revised"))),
+    h("div", { class: "grid" },
+      block("Action taken", bars(sortDesc(act), "var(--p3)")),
+      block("Flags raised", flags.size ? bars(sortDesc(flags), "var(--p3)") : h("p", { class: "empty" }, "No flags.")),
+      block("Revision method", methods.size ? bars(sortDesc(methods), "var(--p3)") : h("p", { class: "empty" }, "No revisions."))),
+    block("What changed in Phase 3, and why", revBox),
+    block("Products Phase 3 did not accept as they were", h("p", { class: "muted", style: "margin-top:0" }, "Every check whose action is not “none”."), checkBox));
+
+  filterable(revBox, () => rev.sort((x, y) => Math.abs((y._b ?? 0) - (y._a ?? 0)) - Math.abs((x._b ?? 0) - (x._a ?? 0))), [
+    { label: "Product", cls: "prod", render: r => productLink(r.product_id) },
+    { label: "Element", key: "element" },
+    { label: "Before", cls: "num", render: r => fv(r.old_best) },
+    { label: "After", cls: "num", render: r => fv(r.new_best) },
+    { label: "Method", key: "method" },
+    (PUB ? null : { label: "Reason", cls: "reason", key: "reason" }),
+  ], [
+    { label: "Method", key: "method", values: [...new Set(rev.map(r => str(r.method)).filter(Boolean))].sort() },
+  ], { text: ["product_id", "element", "reason"] });
+
+  const checks = m.filter(r => (str(r.action).toLowerCase() || "none") !== "none").map(r => ({ ...r, product_id: str(r.product_id) }));
+  filterable(checkBox, () => checks, [
+    { label: "Product", cls: "prod", render: r => productLink(r.product_id) },
+    { label: "Unit", key: "unit" },
+    { label: "Sum (kg/kg)", cls: "num", render: r => fmt(num(r.composition_sum_kg_per_kg)) },
+    { label: "Action", key: "action" },
+    { label: "Flags", render: r => splitFlags(r.flags).map(flagTag) },
+    (PUB ? null : { label: "Explanation", cls: "reason", key: "explanation" }),
+  ], [
+    { label: "Action", key: "action", values: [...new Set(checks.map(r => str(r.action)))].sort() },
+    { label: "Flag", key: "flags", values: [...flags.keys()].sort(), match: (r, v) => splitFlags(r.flags).includes(v) },
+  ], { text: ["product_id", "explanation", "flags"], placeholder: "Search product, flag or explanation" });
+}
+
+/* ---------- total masses ---------- */
+const MASS_FLAGS = ["MY_TOTAL_SUSPECT", "IMPLAUSIBLE_UNIT_MASS", "UNIT_MISMATCH", "SERVICE_NO_MASS"];
+function shortSource(s) {
+  s = str(s);
+  return /^phase 3/i.test(s) ? "replaced in Phase 3" : /^reconciled/i.test(s) ? "reconciled" : /^assumed/i.test(s) ? "assumed (1 kg per kg)" : /^estimated/i.test(s) ? "estimated by Claude" : (s || "missing");
+}
+function massSource(pid) { const m = D.meta.get(pid); return m ? shortSource(m.mass_source) : "not in final matrices"; }
+
+function renderMasses() {
+  const p = document.getElementById("panel-masses");
+  const m = objs("p3m");
+  const commented = m.filter(r => splitFlags(r.flags).some(f => MASS_FLAGS.includes(f)) || /total_mass/i.test(str(r.action)))
+    .map(r => ({ ...r, product_id: str(r.product_id), _src: massSource(str(r.product_id)), _flags: splitFlags(r.flags) }));
+  const bySrc = countBy(commented, r => r._src);
+  const srcAll = countBy(D.finalIds, pid => massSource(pid));
+  const est = objs("mass").map(r => ({ ...r, product_id: str(r.product_id), _g: grade(r.confidence) }));
+
+  const box = h("div"), estBox = h("div");
+  const perSource = [...srcAll.keys()].map(src => {
+    const n = bySrc.get(src) || 0, tot = srcAll.get(src) || 0;
+    return h("div", { class: "fig" }, h("div", { class: "n" }, pct(n, tot)), h("div", { class: "l" }, `of the ${int(tot)} products whose mass is ${src} (${int(n)})`));
+  });
+  fill(p, 
+    h("h2", {}, "Comments on your total masses"),
+    h("p", { class: "lede" }, "Products where Phase 3 questioned the total mass per reference unit: flagged as suspect, an implausible unit mass or a unit mismatch, or where it proposed revising the total. Reconciled masses are the ones to look at first."),
+    block(null, h("div", { class: "figs" }, figure(int(commented.length), "products with a comment on the total mass"), perSource)),
+    h("div", { class: "grid" },
+      block("Flags on total masses", bars(MASS_FLAGS.map(f => [f, commented.filter(r => r._flags.includes(f)).length]), "var(--pm)")),
+      block("Source of the commented masses", bySrc.size ? bars(sortDesc(bySrc), "var(--pm)") : h("p", { class: "empty" }, "No comments."))),
+    m.some(r => str(r.mass_choice)) ? (() => {
+      const conf = m.filter(r => ["COMPOSITION_IMPLIED", "OTHER_EVIDENCE"].includes(str(r.mass_choice).toUpperCase()))
+        .map(r => ({ ...r, product_id: str(r.product_id), _src: massSource(str(r.product_id)) }));
+      const cb = h("div");
+      const blk = block("Totals replaced in Phase 3",
+        h("p", { class: "muted", style: "margin-top:0" }, "Where Phase 3 judged another total more plausible than the input mass. Your input mass stays in the files; the final per-unit composition uses the chosen total."),
+        h("div", { class: "figs", style: "margin-bottom:12px" },
+          figure(int(m.filter(r => str(r.mass_choice).toUpperCase() === "USER_TOTAL").length), "kept your total"),
+          figure(int(m.filter(r => str(r.mass_choice).toUpperCase() === "COMPOSITION_IMPLIED").length), "replaced by the composition-implied mass"),
+          figure(int(m.filter(r => str(r.mass_choice).toUpperCase() === "OTHER_EVIDENCE").length), "replaced by other evidence")), cb);
+      filterable(cb, () => conf, [
+        { label: "Product", cls: "prod", render: r => productLink(r.product_id) },
+        { label: "Unit", key: "unit" },
+        { label: "Your total", cls: "num", render: r => fmt(num(r.total_mass_kg_per_unit)) },
+        { label: "Implied", cls: "num", render: r => fmt(num(r.composition_implied_mass_kg_per_unit)) },
+        { label: "Chosen", cls: "num", render: r => fmt(num(r.plausible_total_mass_kg_per_unit)) },
+        { label: "Choice", key: "mass_choice" },
+        { label: "Grade", render: r => gradePill(grade(r.mass_choice_confidence)) },
+        { label: "Input mass source", key: "_src" },
+        (PUB ? null : { label: "Reason", cls: "reason", key: "mass_choice_reason" }),
+      ], [{ label: "Choice", key: "mass_choice", values: ["COMPOSITION_IMPLIED", "OTHER_EVIDENCE"] }],
+      { text: ["product_id", "mass_choice_reason"], placeholder: "Search product or reason" });
+      return blk;
+    })() : null,
+    block("Commented masses", box),
+    block("Masses estimated by Claude", h("p", { class: "muted", style: "margin-top:0" }, "Products missing from your reconciliation with a unit other than kg."), estBox));
+
+  filterable(box, () => commented, [
+    { label: "Product", cls: "prod", render: r => productLink(r.product_id) },
+    { label: "Unit", key: "unit" },
+    { label: "Total mass (kg/unit)", cls: "num", render: r => fmt(num(r.total_mass_kg_per_unit)) },
+    { label: "Mass source", key: "_src" },
+    { label: "Action", key: "action" },
+    { label: "Flags", render: r => r._flags.map(f => flagTag(f)) },
+    (PUB ? null : { label: "Explanation", cls: "reason", key: "explanation" }),
+  ], [
+    { label: "Mass source", key: "_src", values: [...bySrc.keys()].sort() },
+    { label: "Flag", key: "flags", values: MASS_FLAGS, match: (r, v) => r._flags.includes(v) },
+  ], { text: ["product_id", "explanation"], placeholder: "Search product or explanation" });
+
+  if (est.length) filterable(estBox, () => est, [
+    { label: "Product", cls: "prod", render: r => productLink(r.product_id) },
+    { label: "Unit", key: "unit" },
+    { label: "Min", cls: "num", render: r => fmt(num(r.mass_kg_per_unit_min)) },
+    { label: "Best", cls: "num", render: r => fmt(num(r.mass_kg_per_unit_best)) },
+    { label: "Max", cls: "num", render: r => fmt(num(r.mass_kg_per_unit_max)) },
+    { label: "Grade", render: r => gradePill(r._g) },
+    { label: "Basis", key: "basis" },
+    (PUB ? null : { label: "Notes", cls: "reason", key: "notes" }),
+  ], [
+    { label: "Grade", key: "_g", values: ["A", "B", "C", "D"] },
+    { label: "Basis", key: "basis", values: [...new Set(est.map(r => str(r.basis)).filter(Boolean))].sort() },
+  ], { text: ["product_id", "notes"], placeholder: "Search product or notes" });
+  else estBox.append(h("p", { class: "empty" }, "Load mass_estimates.csv."));
+}
+
+
+/* ---------- decision rules ---------- */
+function nearlyEqual(a, b) { return a != null && b != null && Math.abs(a - b) <= Math.max(1e-9, 1e-4 * Math.max(Math.abs(a), Math.abs(b))); }
+const WIN_COLORS = { "Phase 1 value": "--p1", "ecoinvent value": "--p2", "same as both": "--grade-a", "other value": "--grade-c", "removed": "--grade-d" };
+function winnerOf(r) {
+  if (r._winner != null && str(r._winner) !== "") return str(r._winner);
+  const a = num(r.phase1_best), e = num(r.ecoinvent_value), f = num(r.final_best);
+  if (f == null) return null;
+  if (f === 0 && a > 0) return "removed";
+  if (nearlyEqual(f, a) && nearlyEqual(f, e)) return "same as both";
+  if (nearlyEqual(f, a)) return "Phase 1 value";
+  if (nearlyEqual(f, e)) return "ecoinvent value";
+  return "other value";
+}
+function winnerBar(rows) {
+  const cnt = countBy(rows, winnerOf);
+  const tot = [...cnt.values()].reduce((x, y) => x + y, 0);
+  if (!tot) return null;
+  const order = Object.keys(WIN_COLORS).filter(k => cnt.get(k));
+  return h("div", {},
+    h("div", { class: "evsplit" }, "Which value entered the final composition:"),
+    h("div", { class: "winbar", role: "img", "aria-label": order.map(k => `${k}: ${cnt.get(k)}`).join(", ") },
+      order.map(k => h("span", { style: `flex:${cnt.get(k)};background:var(${WIN_COLORS[k]})`, title: `${k}: ${int(cnt.get(k))} (${pct(cnt.get(k), tot)})` }))),
+    h("div", { class: "winlegend" }, order.map(k => h("span", {}, h("i", { style: `background:var(${WIN_COLORS[k]})` }), term(k), ` ${int(cnt.get(k))}`))));
+}
+function evidenceSplit(rows) {
+  const cnt = countBy(rows, r => str(r.ecoinvent_label).toUpperCase() || "no ecoinvent evidence");
+  if (!cnt.size) return null;
+  return h("div", { class: "evsplit" }, "ecoinvent evidence: ", sortDesc(cnt).map(([k, v], i) => [i ? ", " : "", term(k), ` ${int(v)}`]));
+}
+
+function renderRules() {
+  const p = document.getElementById("panel-rules");
+  const c = objs("p2c");
+  const m = objs("p3m");
+  const rowsBox = h("div");
+  let pressed = null;
+  const showRows = (el, title, rows, cols) => {
+    if (pressed) pressed.setAttribute("aria-pressed", "false");
+    pressed = el; el.setAttribute("aria-pressed", "true");
+    fill(rowsBox, block(title, table(cols, rows, { pageSize: 50 })));
+    rowsBox.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  const p2cols = [
+    { label: "Product", cls: "prod", render: r => productLink(str(r.product_id)) },
+    { label: "Element", key: "element" },
+    { label: "Phase 1", cls: "num", render: r => fmt(num(r.phase1_best)) },
+    D.firewall ? { label: "Context", cls: "num", render: r => fmt(num(r.context_estimate)) } : null,
+    { label: "ecoinvent", cls: "num", render: r => fmt(num(r.ecoinvent_value)) },
+    { label: "Evidence", key: "ecoinvent_label" },
+    { label: "Decision", key: "decision" },
+    { label: "Final", cls: "num", render: r => fv(r.final_best) },
+    PUB ? null : { label: "Winner", render: r => term(winnerOf(r) || "–") },
+    D.firewall ? { label: "Independent?", key: "independent_of_ecoinvent" } : null,
+    (PUB ? null : { label: "Reason", cls: "reason", key: "reason" }),
+  ];
+  const p3cols = [
+    { label: "Product", cls: "prod", render: r => productLink(str(r.product_id)) },
+    { label: "Unit", key: "unit" },
+    { label: "Sum (kg/kg)", cls: "num", render: r => fmt(num(r.composition_sum_kg_per_kg)) },
+    { label: "Action", key: "action" },
+    { label: "Your total", cls: "num", render: r => fmt(num(r.total_mass_kg_per_unit)) },
+    { label: "Implied", cls: "num", render: r => fmt(num(r.composition_implied_mass_kg_per_unit)) },
+    { label: "Chosen", cls: "num", render: r => fmt(num(r.plausible_total_mass_kg_per_unit)) },
+    { label: "Mass choice", key: "mass_choice" },
+    { label: "Flags", render: r => splitFlags(r.flags).map(flagTag) },
+    PUB ? null : { label: "Reason", cls: "reason", render: r => str(r.mass_choice_reason) || str(r.explanation) },
+  ];
+  const branch = (when, ...kids) => h("div", { class: "branch" }, h("div", { class: "when" }, when), ...kids);
+  const ask = (q, ...branches) => h("div", { class: "q" }, h("div", { class: "ask" }, q), h("div", { class: "branches" }, ...branches));
+  const arrow = () => h("div", { class: "down-arrow", "aria-hidden": "true" }, "\u2193");
+  const step = (title, text, ...kids) => h("div", { class: "s" }, h("b", {}, title), h("div", { class: "rule muted", style: "font-size:13px" }, text), ...kids);
+
+  const terminal = (code, rows, total, meaning, color, cols, extra) => {
+    const el = h("div", { class: "t", style: `--c:var(${color})`, "aria-pressed": "false" },
+      h("div", { class: "code" }, term(code)),
+      h("div", { class: "count" }, int(rows.length), h("span", { class: "muted", style: "font-size:13px;font-weight:400" }, `  ${pct(rows.length, total)}`)),
+      h("div", { class: "rule" }, meaning), extra || null);
+    el.append(h("button", { class: "btn quiet", type: "button", disabled: rows.length ? null : true,
+      onclick: () => showRows(el, `${code}: ${int(rows.length)}`, rows, cols) }, "Show"));
+    return el;
+  };
+  const t2 = (code, rows, meaning, color) => terminal(code, rows, c.length, meaning, color, p2cols,
+    h("div", {}, evidenceSplit(rows), winnerBar(rows)));
+
+  // ---------- Phase 2 tree: current rules ----------
+  let tree2;
+  if (!D.firewall) {
+    const by = code => c.filter(r => r.decision === code);
+    const informed = c.filter(r => r.decision !== "NO_ECOINVENT_VALUE");
+    const absence = c.filter(r => /INFERRED/i.test(str(r.ecoinvent_label)) && winnerOf(r) === "removed");
+    tree2 = h("div", { class: "tree" },
+      step("Phase 1 estimate", "Made without any ecoinvent data, with web searches when Claude could not reach grade A or B from knowledge."),
+      arrow(),
+      step("ecoinvent extract (current rules)", "Phase 2 received the product's stated properties and documentation, and every exchange of its supplying activities with amounts (truncated at about 40,000 characters)."),
+      arrow(),
+      ask("Did ecoinvent give information on this element, stated or inferred from its inputs?",
+        branch("No", t2("NO_ECOINVENT_VALUE", by("NO_ECOINVENT_VALUE"), "The Phase 1 value is carried forward.", "--grade-b")),
+        branch("Yes", h("div", { class: "s", style: "border-left-color:var(--p2)" },
+            h("b", {}, "Kind of evidence"), bars(sortDesc(countBy(informed, r => str(r.ecoinvent_label).toUpperCase() || "no ecoinvent evidence")), "var(--p2)"),
+            absence.length ? h("p", { class: "rule", style: "margin:8px 0 0;font-size:13px;color:var(--grade-d)" },
+              `${int(absence.length)} values were set to 0 because no input seemed to carry the element (absence used as evidence; the planned firewall forbids this). `,
+              h("button", { class: "linkish", type: "button", onclick: e => showRows(e.target.closest(".s"), `Removed because inputs carry no such element: ${int(absence.length)}`, absence, p2cols) }, "Show them")) : null),
+          ask("After testing both values (stoichiometry, element balances, plausibility, new searches), which is better supported? \u201cecoinvent is the reference\u201d alone is not a reason.",
+            branch("Phase 1", t2("KEEP_PHASE1", by("KEEP_PHASE1"), "The Phase 1 value is kept.", "--p1")),
+            branch("ecoinvent", t2("KEEP_ECOINVENT", by("KEEP_ECOINVENT"), "ecoinvent's value replaces Phase 1.", "--p2")),
+            branch("Neither: a new value", t2("REVISED", by("REVISED"), "Claude's new value, with an explanation.", "--grade-c")),
+            branch("Cannot tell", t2("UNRESOLVED", by("UNRESOLVED"), "Both values recorded; the final value is Claude's final_best (see the bar).", "--grade-d"))))));
+    const other = [...countBy(c, r => r.decision).keys()].filter(d => !["NO_ECOINVENT_VALUE", "KEEP_PHASE1", "KEEP_ECOINVENT", "REVISED", "UNRESOLVED"].includes(d));
+    if (other.length) tree2.append(h("div", { class: "branches" }, other.map(code => t2(code, by(code), "A code outside the current rules.", "--pm"))));
+  } else {
+    // ---------- Phase 2 tree: firewall ----------
+    const by = code => c.filter(r => p2code(r.decision) === code);
+    const ctxRows = objs("p2ctx");
+    const scopeChanged = ctxRows.filter(r => truthy(r.scope_changed));
+    const ctxEl = step("Context", "Input names and documentation show what one unit physically comprises, for example a pipeline with its sand bedding. If that differs from Phase 1, the estimate is revised with independent data, never with ecoinvent amounts.",
+      ctxRows.length ? h("div", { style: "margin-top:6px" }, h("b", {}, int(scopeChanged.length)), ` of ${int(ctxRows.length)} products changed scope. `,
+        h("button", { class: "linkish", type: "button", onclick: () => showRows(ctxEl, `Products whose scope changed: ${int(scopeChanged.length)}`, scopeChanged, [
+          { label: "Product", cls: "prod", render: r => productLink(str(r.product_id)) },
+          { label: "What one unit comprises", cls: "reason", key: "physical_scope" },
+          { label: "From the names and documentation", cls: "reason", key: "context_from_names" }]) }, "Show them")) : null);
+    tree2 = h("div", { class: "tree" },
+      step("Phase 1 estimate", "Made without any ecoinvent data."), arrow(), ctxEl, arrow(),
+      ask("Does ecoinvent state a composition value for this element? (a property of this product, or an explicit statement in its documentation)",
+        branch("No", t2("ECOINVENT_SILENT", by("ECOINVENT_SILENT"), "The estimate stays; nothing is removed for lack of data.", "--grade-b")),
+        branch("Yes", ask("Converted to the same basis (kg per kg, wet, as delivered), do the values agree? Within the estimate's range, or within 10% or 0.001 kg/kg.",
+          branch("Yes", t2("AGREE", by("AGREE"), "The estimate stays; agreement does not raise the grade.", "--p1")),
+          branch("No", ask("Is there evidence independent of ecoinvent? (not citing it, not built on it)",
+            branch("Supports the estimate", t2("KEEP_PHASE1", by("KEEP_PHASE1"), "The estimate stays: a potential ecoinvent error.", "--grade-a")),
+            branch("Supports ecoinvent", t2("KEEP_ECOINVENT", by("KEEP_ECOINVENT"), "ecoinvent's value becomes final.", "--p2")),
+            branch("Gives another value", t2("REVISED_EVIDENCE", by("REVISED_EVIDENCE"), "The independent value becomes final.", "--grade-c")),
+            branch("None", t2("UNRESOLVED", by("UNRESOLVED"), "The estimate stays; ecoinvent's value is recorded.", "--grade-d"))))))));
+  }
+
+  // ---------- Phase 3 trees ----------
+  const act = r => str(r.action).toLowerCase() || "none";
+  const t3 = (code, rows, meaning, color) => terminal(code, rows, m.length, meaning, color, p3cols);
+  const hasChoice = m.some(r => str(r.mass_choice));
+  const implied = r => num(r.composition_implied_mass_kg_per_unit), user = r => num(r.total_mass_kg_per_unit);
+  const agrees = r => implied(r) == null || user(r) == null || Math.abs(implied(r) - user(r)) <= 0.1 * Math.abs(user(r));
+  const choice = r => str(r.mass_choice).toUpperCase();
+  const legacyActs = m.filter(r => ["investigate", "revise_total_mass"].includes(act(r)));
+  const tree3sum = m.length ? ask("Do the elements sum to 1 kg/kg within ±0.01?",
+    branch("Yes", t3("none", m.filter(r => act(r) === "none"), "The composition is not changed.", "--grade-a")),
+    branch("No", ask("Does a clear error (unit, basis, typo) or evidence point to one element?",
+      branch("Yes", t3("revise_element", m.filter(r => act(r) === "revise_element"), "Only that element is changed.", "--p3")),
+      branch("No", t3("rescale", m.filter(r => act(r) === "rescale"), "Grade C and D elements are rescaled proportionally (all elements if all are A or B); no element is removed.", "--grade-c")))),
+    legacyActs.length ? branch("Earlier rules", t3("investigate / revise_total_mass", legacyActs, "Left for manual checking under the earlier rules. Rerun Phase 3 to resolve them automatically.", "--pm")) : null) : null;
+  const tree3mass = !m.length ? null : hasChoice
+    ? h("div", { class: "tree" },
+        ask("Does your total mass agree with the mass implied by the composition (within 10%), or does the composition imply no unit mass?",
+          branch("Yes", t3("USER_TOTAL", m.filter(r => choice(r) === "USER_TOTAL" && agrees(r)), "No conflict: your total is used.", "--grade-a")),
+          branch("No", ask("Which total is more plausible for one reference unit? Judged on the product's nature, unit, typical densities and unit weights, and at most two searches, whoever produced the number.",
+            branch("Your total", t3("USER_TOTAL", m.filter(r => choice(r) === "USER_TOTAL" && !agrees(r)), "Your total is kept despite the conflict.", "--grade-a")),
+            branch("The composition's", t3("COMPOSITION_IMPLIED", m.filter(r => choice(r) === "COMPOSITION_IMPLIED"), "The composition-implied mass replaces your total; MY_TOTAL_SUSPECT is set.", "--p3")),
+            branch("Neither", t3("OTHER_EVIDENCE", m.filter(r => choice(r) === "OTHER_EVIDENCE"), "A better-supported value replaces both; MY_TOTAL_SUSPECT is set.", "--grade-c"))))),
+        arrow(),
+        step("Scaling to the chosen total", "Element masses per unit = final kg/kg \u00d7 chosen total, so they add up to it. The per-kg fractions are not changed by the mass."))
+    : h("div", {}, h("div", { class: "notice" }, "These Phase 3 results were made before automatic mass resolution: conflicts were flagged, not resolved. Rerun Phase 3 to apply the rules below."),
+        ask("Is the total mass per unit plausible for this composition? (earlier rules)",
+          branch("Yes", h("div", { class: "t", style: "--c:var(--grade-a)" }, h("div", { class: "rule" }, "No comment on the mass."))),
+          branch("No", t3("MY_TOTAL_SUSPECT and related flags", m.filter(r => splitFlags(r.flags).some(f => MASS_FLAGS.includes(f))), "Flagged with an explanation; nothing changed.", "--pm"))));
+
+  const winners = (D.firewall ? [
+    ["ecoinvent states nothing about the element", "Estimate", "Absence of data is not evidence; the element is kept."],
+    ["The values agree", "Estimate", "The final value stays independent of ecoinvent; agreement does not raise the grade."],
+    ["They disagree; an independent source backs the estimate", "Estimate", "Flagged as a potential ecoinvent error."],
+    ["They disagree; an independent source backs ecoinvent", "ecoinvent value", "Corroborated by a source that does not derive from ecoinvent."],
+    ["They disagree; an independent source gives another value", "Independent value", "The best independent evidence wins."],
+    ["They disagree; no independent source", "Estimate, ecoinvent value recorded", "ecoinvent cannot arbitrate its own disagreement."],
+    ["The input structure shows a different physical scope", "Context estimate", "Names and documentation set the scope; proportions come from independent data."],
+  ] : [
+    ["ecoinvent gives no information on the element", "Phase 1 value", "NO_ECOINVENT_VALUE: nothing to compare with."],
+    ["Phase 1 is better supported after testing", "Phase 1 value", "KEEP_PHASE1."],
+    ["ecoinvent is better supported (stated or inferred from inputs)", "ecoinvent value", "KEEP_ECOINVENT. Inferred values count as weaker evidence but are allowed."],
+    ["Neither holds up", "Claude's new value", "REVISED, with an explanation."],
+    ["The evidence cannot settle it", "Claude's final_best (see the decision tree bar)", "UNRESOLVED: the current rules do not fix which value enters the final composition."],
+  ]).concat([
+    ["The elements do not sum to 1", "Targeted revision, else rescaling of C/D elements", "Strong values are not changed to absorb weak ones; no element is removed."],
+    ["Your total and the composition-implied mass disagree", "The more plausible of the two (or other evidence)", "Decided automatically in Phase 3; element masses per unit are scaled to the chosen total. Your input mass stays in the files."],
+  ]);
+
+  fill(p,
+    h("h2", {}, "Decision rules"),
+    h("p", { class: "lede" }, "What happens when values conflict, which value wins and why. Counts are from your files; hover a dotted label for its definition, and press Show to see the values behind a box. The bars show which value actually entered the final composition."),
+    block(D.firewall ? "Phase 2: comparing the estimate with ecoinvent (qualitative firewall)" : "Phase 2: comparing the estimate with ecoinvent (current rules)", c.length ? tree2 : h("p", { class: "empty" }, "Load phase2_comparison.csv.")),
+    block("Phase 3: element sum", tree3sum || h("p", { class: "empty" }, "Load phase3_mass_check.csv.")),
+    block("Phase 3: total mass", tree3mass || h("p", { class: "empty" }, "Load phase3_mass_check.csv.")),
+    block("Which value wins", h("div", { class: "tablewrap" }, h("table", {},
+      h("thead", {}, h("tr", {}, h("th", {}, "Situation"), h("th", {}, "Final value"), h("th", {}, "Why"))),
+      h("tbody", {}, winners.map(([a, b, w]) => h("tr", {}, h("td", {}, a), h("td", {}, h("b", {}, b)), h("td", { class: "reason" }, w))))))),
+    rowsBox);
+}
+
+/* ---------- definitions ---------- */
+function renderDefs() {
+  const p = document.getElementById("panel-defs");
+  const holder = h("div");
+  const draw = q => {
+    q = q.toLowerCase();
+    fill(holder, GLOSSARY_GROUPS.map(([title, g]) => {
+      const items = Object.entries(g).filter(([k, v]) => !q || k.toLowerCase().includes(q) || v.toLowerCase().includes(q));
+      if (!items.length) return null;
+      return block(title, h("dl", { class: "glossary" }, items.flatMap(([k, v]) => [h("dt", {}, k),
+        h("dd", {}, v, D.firewall && GLOSSARY_FIREWALL[k] ? h("div", { class: "muted" }, GLOSSARY_FIREWALL[k]) : null)])));
+    }));
+  };
+  fill(p, h("h2", {}, "Definitions"),
+    h("p", { class: "lede" }, "Every tag, code and label used on this page. The same definitions appear when you hover a dotted label."),
+    h("div", { class: "controls" }, h("input", { type: "search", placeholder: "Search definitions", "aria-label": "Search definitions", oninput: e => draw(e.target.value) })),
+    holder);
+  draw("");
+}
+
+/* ---------- product explorer ---------- */
+let explorerList, explorerDetail, explorerInput;
+function renderExplorer() {
+  const p = document.getElementById("panel-product");
+  explorerInput = h("input", { type: "search", placeholder: "Product name or id", "aria-label": "Find a product",
+    style: "width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--paper)",
+    oninput: () => listProducts() });
+  explorerList = h("ul", { class: "results" });
+  explorerDetail = h("div");
+  fill(p, 
+    h("h2", {}, "Product explorer"),
+    h("p", { class: "lede" }, "One product's composition through all steps: the Phase 1 estimate, the ecoinvent comparison, the mass check and the final values with their grades."),
+    h("div", { class: "finder" },
+      h("div", { class: "block" }, explorerInput, explorerList),
+      explorerDetail));
+  listProducts();
+  if (currentProduct) showProduct(currentProduct);
+  else fill(explorerDetail, h("div", { class: "block empty" }, "Pick a product on the left, or click a product name anywhere in the dashboard."));
+}
+
+function allProductIds() {
+  const ids = new Set([...D.finalIds, ...D.p1s.keys(), ...D.plist.keys()]);
+  return [...ids];
+}
+function listProducts() {
+  const q = str(explorerInput.value).toLowerCase();
+  const ids = allProductIds();
+  let hits = q ? ids.filter(pid => nameOf(pid).toLowerCase().includes(q) || pid.toLowerCase().startsWith(q)) : D.finalIds;
+  hits = hits.sort((a, b) => nameOf(a).localeCompare(nameOf(b))).slice(0, 200);
+  fill(explorerList, ...hits.map(pid => h("li", {},
+    h("button", { type: "button", "aria-current": pid === currentProduct ? "true" : "false", onclick: () => showProduct(pid) },
+      h("div", {}, nameOf(pid)), h("div", { class: "u" }, [unitOf(pid), D.finalSet.has(pid) ? null : "not in final matrices"].filter(Boolean).join(", "))))));
+}
+
+function openProduct(pid) {
+  selectTab("product");
+  showProduct(pid);
+  window.scrollTo({ top: 0 });
+}
+
+function showProduct(pid) {
+  currentProduct = pid;
+  if (explorerList) for (const b of explorerList.querySelectorAll("button")) b.setAttribute("aria-current", "false");
+  const meta = D.meta.get(pid) || {};
+  const s1 = D.p1s.get(pid) || {};
+  const m3 = D.p3m.get(pid);
+  const p1 = D.p1e.get(pid) || [];
+  const p2 = D.p2c.get(pid) || [];
+  const p3 = D.p3r.get(pid) || [];
+  const comp = (D.perkg.get(pid) || []).slice().sort((a, b) => b.v - a.v);
+  const grades = D.conf.get(pid) || new Map();
+  const finalG = grade(meta.final_confidence);
+  const inFinal = D.finalSet.has(pid);
+  const ex = D.excluded.find(r => str(r.product_id) === pid);
+
+  // header
+  const facts = h("div", { class: "facts" },
+    h("span", {}, "Unit ", h("b", {}, unitOf(pid) || "–")),
+    h("span", {}, "Total mass ", h("b", {}, fmt(num(meta.total_mass_kg_per_unit))), " kg per unit", meta.mass_source ? h("span", { class: "muted" }, ` (${shortSource(meta.mass_source)})`) : null),
+    h("span", {}, "Phase 1 grade ", gradePill(grade(s1.overall_confidence))),
+    h("span", {}, "Final grade ", gradePill(finalG)),
+    meta.changed_in ? h("span", {}, "Changed by ", h("b", {}, str(meta.changed_in))) : null,
+    meta.element_sum_kg_per_kg ? h("span", {}, "Element sum ", h("b", {}, fmt(num(meta.element_sum_kg_per_kg))), " kg/kg") : null);
+  const status = !inFinal ? h("p", { class: "muted" }, ex ? `Excluded from the final matrices: ${str(ex.exclusion_reason)}.` :
+    s1.scope_status ? `Not in the final matrices. Phase 1 scope: ${str(s1.scope_status)}.` : "Not in the final matrices.") : null;
+
+  // tiles
+  const total = comp.reduce((s, x) => s + x.v, 0) || 1;
+  const whEls = [...D.withheld].filter(k => k.startsWith(pid + "|")).map(k => k.slice(pid.length + 1)).filter(el => Z_OF[el]);
+  const tiles = (comp.length || whEls.length) ? h("div", { class: "tiles" }, whEls.map(el =>
+      h("div", { class: "tile wh", title: `${el}: taken from ecoinvent; withheld in this public version` },
+        h("span", { class: "z" }, Z_OF[el]), h("span", { class: "sym" }, el), h("span", { class: "val" }, "withheld"))), comp.map(x => {
+    const g = grades.get(x.Z);
+    return h("div", { class: "tile g-" + (g || "none"), title: `${SYMBOLS[x.Z - 1]} (Z ${x.Z}): ${fmt(x.v)} kg/kg, grade ${g || "none"}` },
+      h("span", { class: "z" }, x.Z), h("span", { class: "sym" }, SYMBOLS[x.Z - 1]), h("span", { class: "val" }, fmt(x.v)),
+      h("span", { class: "share", style: `width:${Math.max(4, 100 * x.v / comp[0].v)}%` }));
+  })) : h("p", { class: "empty" }, "No final element values.");
+  const tileLegend = h("div", { class: "tilelegend" },
+    ["A", "B", "C", "D"].map(g => h("span", { style: `--c:var(--grade-${g.toLowerCase()})` }, `grade ${g}`)),
+    h("span", { style: "--c:var(--line)" }, "no grade"),
+    h("span", { class: "muted", style: "--c:transparent" }, "Value in kg per kg; the bar at the bottom of each tile is its size relative to the largest element."));
+
+  // phases table
+  const by2 = new Map(p2.map(r => [r.element, r]));
+  const by3 = new Map(p3.map(r => [r.element, r]));
+  const fin = new Map(comp.map(x => [SYMBOLS[x.Z - 1], x.v]));
+  const els = [...new Set([...p1.map(r => r.element), ...p2.map(r => r.element), ...p3.map(r => r.element), ...fin.keys()])]
+    .sort((a, b) => (Z_OF[a] || 999) - (Z_OF[b] || 999) || a.localeCompare(b));
+  const p1map = new Map(p1.map(r => [r.element, r]));
+  const rows = els.flatMap(el => {
+    const a = p1map.get(el) || {}, b = by2.get(el) || {}, c = by3.get(el) || {};
+    const info = P2[p2code(str(b.decision))];
+    const notes = [
+      D.firewall && info && b.decision ? h("div", { class: "path" }, "Phase 2 path: ", info.path.join("  ›  "), `  ›  final value: ${info.wins}`) : null,
+      b.reason ? h("div", {}, h("span", { class: "muted" }, "Phase 2: "), str(b.reason)) : null,
+      c.reason ? h("div", {}, h("span", { class: "muted" }, "Phase 3: "), str(c.reason)) : null,
+      a.notes ? h("div", {}, h("span", { class: "muted" }, "Phase 1 note: "), str(a.notes)) : null].filter(Boolean);
+    const main = h("tr", { class: notes.length ? "hasnote" : "" },
+      h("td", {}, h("b", {}, el), Z_OF[el] ? null : h("div", { class: "muted", style: "font-size:12px" }, "not an element: left out")),
+      h("td", { class: "num" }, fmt(num(a.kg_per_kg_best)), a.kg_per_kg_min || a.kg_per_kg_max ? h("div", { class: "muted", style: "font-size:12px" }, `${fmt(num(a.kg_per_kg_min))} to ${fmt(num(a.kg_per_kg_max))}`) : null),
+      h("td", {}, gradePill(grade(a.confidence))),
+      D.firewall ? h("td", { class: "num" }, fmt(num(b.context_estimate))) : null,
+      h("td", { class: "num" }, fmt(num(b.ecoinvent_value)), b.ecoinvent_label ? h("div", { class: "muted", style: "font-size:12px" }, str(b.ecoinvent_label)) : null),
+      h("td", {}, str(b.decision) || h("span", { class: "muted" }, "–")),
+      h("td", { class: "num" }, fv(b.final_best)),
+      h("td", { class: "num" }, c.new_best != null ? fv(c.new_best) : "–"),
+      h("td", { class: "num" }, h("b", {}, D.withheld.has(pid + "|" + el) ? wh() : fin.has(el) ? fmt(fin.get(el)) : "–")),
+      h("td", {}, gradePill(Z_OF[el] ? grades.get(Z_OF[el]) : null)));
+    return notes.length ? [main, h("tr", { class: "noterow" }, h("td", { colspan: D.firewall ? 10 : 9 }, notes))] : [main];
+  });
+  const phaseTable = h("div", { class: "tablewrap" }, h("table", { class: "phases" },
+    h("thead", {}, h("tr", {}, (D.firewall
+        ? ["Element", "Phase 1", "Grade", "Context", "ecoinvent", "Phase 2 decision", "Phase 2", "Phase 3", "Final", "Final grade"]
+        : ["Element", "Phase 1", "Grade", "ecoinvent", "Phase 2 decision", "Phase 2", "Phase 3", "Final", "Final grade"])
+      .map(l => h("th", { class: ["Phase 1", "Context", "ecoinvent", "Phase 2", "Phase 3", "Final"].includes(l) ? "num" : "" }, l)))),
+    h("tbody", {}, rows)));
+
+  // logs
+  const logs = D.logs.get(pid) || [];
+  const actual = logs.filter(l => l.kind === "actual");
+  const reported = logs.filter(l => l.kind === "reported");
+  const urlCell = u => { const s = safeUrl(u); return s ? h("a", { href: s, target: "_blank", rel: "noopener noreferrer" }, s) : str(u); };
+  const logBlock = logs.length ? h("div", {},
+    actual.length ? h("details", { open: true }, h("summary", {}, `Searches and fetches actually made (${actual.length})`),
+      table([{ label: "Phase", key: "phase" }, { label: "Tool", key: "title" }, { label: "Query", key: "query" }, { label: "URL", render: r => urlCell(r.url) }], actual, { pageSize: 20 })) : null,
+    reported.length ? h("details", {}, h("summary", {}, `Sources reported by Claude (${reported.length})`),
+      table([{ label: "Phase", key: "phase" }, { label: "Query", key: "query" }, { label: "Result", key: "result" },
+             { label: "Value taken", cls: "reason", key: "value_extracted" }, { label: "Basis", key: "basis" }, { label: "URL", render: r => urlCell(r.url) }], reported, { pageSize: 20 })) : null)
+    : h("p", { class: "empty" }, "No searches recorded for this product.");
+
+  const s2 = D.p2s.get(pid);
+  const est = D.mass.get(pid);
+  fill(explorerDetail, 
+    h("div", { class: "block prodhead" },
+      h("h2", {}, nameOf(pid)), h("div", { class: "id" }, pid, meta.cpc ? `   CPC ${str(meta.cpc)}` : ""),
+      facts, status),
+    block("Final composition", tiles, tileLegend,
+      num(meta.non_element_mass_left_out) ? h("p", { class: "muted", style: "font-size:13px" }, `${fmt(num(meta.non_element_mass_left_out))} kg/kg was in rows that could not be assigned to elements and is left out.`) : null),
+    block("Through the phases", phaseTable),
+    block("Phase 1 reasoning",
+      h("div", { class: "facts" }, h("span", {}, "Scope ", h("b", {}, str(s1.scope_status) || "–")), h("span", {}, "Route ", h("b", {}, str(s1.route) || "–")),
+        s1.water_content_kg_per_kg_wet ? h("span", {}, "Water ", h("b", {}, fmt(num(s1.water_content_kg_per_kg_wet))), " kg/kg") : null),
+      s1.key_assumptions ? h("p", { class: "textblock" }, str(s1.key_assumptions)) : h("p", { class: "empty" }, "No assumptions recorded."),
+      s1.intermediate_breakdown ? h("details", {}, h("summary", {}, "Intermediate breakdown"), h("p", { class: "textblock" }, str(s1.intermediate_breakdown))) : null),
+    D.p2ctx.get(pid) ? block("Phase 2 context",
+      h("div", { class: "facts" }, h("span", {}, "Scope changed ", h("b", {}, str(D.p2ctx.get(pid).scope_changed) || "–"))),
+      h("p", { class: "textblock" }, str(D.p2ctx.get(pid).physical_scope)),
+      str(D.p2ctx.get(pid).context_from_names) ? h("p", { class: "textblock muted" }, str(D.p2ctx.get(pid).context_from_names)) : null) : null,
+    s2 && str(s2.notes) ? block("Phase 2 notes", h("p", { class: "textblock" }, str(s2.notes))) : null,
+    m3 ? block("Phase 3 mass check",
+      h("div", { class: "facts" },
+        h("span", {}, "Action ", h("b", {}, str(m3.action) || "none")),
+        h("span", {}, "Sum ", h("b", {}, fmt(num(m3.composition_sum_kg_per_kg))), " kg/kg"),
+        h("span", {}, "Within tolerance ", h("b", {}, str(m3.within_tolerance) || "–")),
+        str(m3.mass_choice) ? h("span", {}, "Mass choice ", h("b", {}, term(str(m3.mass_choice)))) : null,
+        str(m3.mass_choice) ? h("span", {}, "Your total ", h("b", {}, fmt(num(m3.total_mass_kg_per_unit))), ", implied ", h("b", {}, fmt(num(m3.composition_implied_mass_kg_per_unit))), ", chosen ", h("b", {}, fmt(num(m3.plausible_total_mass_kg_per_unit)))) : null),
+      str(m3.mass_choice_reason) ? h("p", { class: "textblock" }, str(m3.mass_choice_reason)) : null,
+      splitFlags(m3.flags).length ? h("p", {}, splitFlags(m3.flags).map(f => flagTag(f))) : null,
+      str(m3.explanation) ? h("p", { class: "textblock" }, str(m3.explanation)) : null) : null,
+    est ? block("Estimated mass per unit",
+      h("div", { class: "facts" }, h("span", {}, "Best ", h("b", {}, fmt(num(est.mass_kg_per_unit_best)))),
+        h("span", {}, "Range ", h("b", {}, `${fmt(num(est.mass_kg_per_unit_min))} to ${fmt(num(est.mass_kg_per_unit_max))}`)),
+        h("span", {}, "Grade ", gradePill(grade(est.confidence))), h("span", {}, "Basis ", h("b", {}, str(est.basis)))),
+      str(est.notes) ? h("p", { class: "textblock" }, str(est.notes)) : null) : null,
+    block("Web searches", logBlock));
+  if (explorerList) listProducts();
+}
+
+/* =====================================================================
+   Tabs
+   ===================================================================== */
+function selectTab(name) {
+  for (const t of document.querySelectorAll(".tab")) t.setAttribute("aria-selected", String(t.dataset.tab === name));
+  for (const p of document.querySelectorAll(".panel")) p.hidden = p.id !== "panel-" + name;
+}
+for (const t of document.querySelectorAll(".tab")) t.addEventListener("click", () => selectTab(t.dataset.tab));
+
+
+/* =====================================================================
+   Public version: a single HTML file with sanitized data built in
+   ===================================================================== */
+// Columns kept per file (whitelist: anything not listed is left out)
+const PUBLIC_COLUMNS = {
+  products: ["product_id", "product_name", "unit", "cpc", "sum_kg_per_kg", "changed_in", "phase1_confidence", "phase2_n_revised",
+             "phase3_action", "phase3_flags", "n_elements_kept_from_phase1_only", "element_sum_kg_per_kg", "non_element_mass_left_out",
+             "water_handling", "final_confidence", "final_confidence_basis", "phase3_checked", "mass_source", "mass_choice", "mass_choice_confidence"],
+  excluded: ["product_id", "product_name", "unit", "exclusion_reason"],
+  p1e: ["product_id", "element", "kg_per_kg_min", "kg_per_kg_best", "kg_per_kg_max", "confidence", "route", "source_ids", "recall_suspected", "notes"],
+  p1s: ["product_id", "scope_status", "route", "water_content_kg_per_kg_wet", "overall_confidence", "sum_best_kg", "intermediate_breakdown", "key_assumptions"],
+  p1log: ["product_id", "query", "date", "result", "source_id", "url", "value_extracted", "basis"],
+  p1act: ["product_id", "query", "title", "url"],
+  p2c: ["product_id", "element", "phase1_best", "context_estimate", "ecoinvent_label", "agreement", "decision",
+        "final_min", "final_best", "final_max", "final_confidence", "independent_of_ecoinvent", "_winner"],
+  p2s: ["product_id", "n_elements", "n_agree", "n_ecoinvent_silent", "n_keep_phase1", "n_keep_ecoinvent", "n_revised", "n_revised_evidence",
+        "n_unresolved", "n_no_ecoinvent_value", "scope_changed", "basis_issues_found"],
+  p2ctx: ["product_id", "scope_changed"],
+  p2log: ["product_id", "query", "date", "result", "url"],
+  p2act: ["product_id", "query", "title", "url"],
+  p3m: ["product_id", "unit", "composition_sum_kg_per_kg", "within_tolerance", "action", "elements_affected", "flags", "mass_choice", "mass_choice_confidence"],
+  p3r: ["product_id", "element", "old_best", "new_best", "method"],
+  mass: ["product_id", "unit", "confidence", "basis"],
+  zero: ["product_id"],
+  plist: ["product_id", "product_name", "unit", "status"],
+};
+const PUBLIC_MASS_COLUMNS = {
+  products: ["total_mass_kg_per_unit", "input_total_mass_kg_per_unit"],
+  p3m: ["total_mass_kg_per_unit", "composition_implied_mass_kg_per_unit", "plausible_total_mass_kg_per_unit"],
+  mass: ["mass_kg_per_unit_min", "mass_kg_per_unit_best", "mass_kg_per_unit_max"],
+};
+
+function buildPublicData(includeMasses) {
+  // 1. element values that came from ecoinvent
+  const withheld = new Set();
+  for (const r of objs("p2c")) {
+    const e = num(r.ecoinvent_value);
+    if (r.decision === "KEEP_ECOINVENT" || (e != null && e !== 0 && winnerOf(r) === "ecoinvent value"))
+      withheld.add(str(r.product_id) + "|" + r.element);
+  }
+  const withheldProducts = new Set([...withheld].map(k => k.split("|")[0]));
+  const files = {};
+  const report = { dropped: {}, withheldValues: withheld.size, withheldProducts: withheldProducts.size };
+
+  const table = (key, transform) => {
+    const rows = objs(key);
+    if (!raw[key] || !rows.length) return;
+    const allowed = PUBLIC_COLUMNS[key].concat(includeMasses ? (PUBLIC_MASS_COLUMNS[key] || []) : []);
+    const present = (rows.columns || Object.keys(rows[0])).filter(c => allowed.includes(c));
+    if (key === "p2c" && !present.includes("_winner")) present.push("_winner");
+    report.dropped[FILES[key].name] = (rows.columns || []).filter(c => !present.includes(c));
+    files[key] = [present].concat(rows.map(r0 => {
+      const r = transform ? transform({ ...r0 }) : r0;
+      return present.map(c => r[c] == null ? "" : String(r[c]));
+    }));
+  };
+  const isW = (pid, el) => withheld.has(str(pid) + "|" + elementLabel(el));
+
+  table("products", r => { if (withheldProducts.has(str(r.product_id))) { r.sum_kg_per_kg = ""; r.element_sum_kg_per_kg = ""; } return r; });
+  table("excluded"); table("p1e"); table("p1s"); table("p1log"); table("p1act");
+  table("p2c", r => {
+    r._winner = winnerOf(r) || "";
+    if (isW(r.product_id, r.element)) { r.final_best = W; r.final_min = ""; r.final_max = ""; }
+    return r;
+  });
+  table("p2s"); table("p2ctx"); table("p2log"); table("p2act");
+  table("p3m", r => { if (withheldProducts.has(str(r.product_id))) r.composition_sum_kg_per_kg = ""; return r; });
+  table("p3r", r => { if (isW(r.product_id, r.element)) { r.old_best = W; r.new_best = W; } return r; });
+  table("mass"); table("zero"); table("plist");
+
+  // wide matrices: per-kg values, withheld cells marked; grades kept
+  for (const key of ["perkg", "conf"]) {
+    const r = raw[key];
+    if (!r) continue;
+    const head = r.rows[0];
+    files[key] = r.rows.map((row, i) => {
+      if (i === 0 || key === "conf") return row.slice();
+      const Z = parseInt(row[0], 10);
+      return row.map((v, c) => (c > 0 && Z && isW(head[c], SYMBOLS[Z - 1]) && v !== "" ? W : v));
+    });
+  }
+  return { files, meta: { created: new Date().toISOString().slice(0, 10), masses: includeMasses, withheld: [...withheld] }, report };
+}
+
+function exportPublic() {
+  const includeMasses = document.getElementById("exportMasses").checked;
+  const note = document.getElementById("exportNote");
+  const data = buildPublicData(includeMasses);
+  const json = JSON.stringify({ meta: data.meta, files: data.files }).replace(/</g, "\\u003c");
+
+  const doc = document.documentElement.cloneNode(true);
+  doc.querySelector("#embedded-data")?.remove();
+  for (const panel of doc.querySelectorAll(".panel")) { panel.replaceChildren(); panel.hidden = panel.id !== "panel-overview"; }
+  for (const t of doc.querySelectorAll(".tab")) t.setAttribute("aria-selected", String(t.dataset.tab === "overview"));
+  doc.querySelector("#fileChips").replaceChildren();
+  doc.querySelector("#exportBox").hidden = true;
+  doc.querySelector("#exportNote").textContent = "";
+  doc.querySelector("#exportBtn").hidden = true;
+  const emb = document.createElement("script");
+  emb.type = "application/json"; emb.id = "embedded-data"; emb.textContent = json;
+  const main = [...doc.querySelectorAll("script")].find(x => !x.type);
+  main.parentNode.insertBefore(emb, main);
+  const html = "<!doctype html>\n" + doc.outerHTML;
+
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+  a.download = "composition_dashboard_public.html";
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+
+  const dropped = Object.entries(data.report.dropped).filter(([, c]) => c.length).map(([f, c]) => `${f}: ${c.join(", ")}`);
+  note.textContent = `Downloaded (${(html.length / 1e6).toFixed(1)} MB). ${int(data.report.withheldValues)} element values taken from ecoinvent are withheld, in ${int(data.report.withheldProducts)} products. Masses ${includeMasses ? "included" : "left out"}. Columns left out: ${dropped.join(" | ") || "none"}.`;
+}
+
+document.getElementById("exportBtn").addEventListener("click", () => { document.getElementById("exportBox").hidden = false; });
+document.getElementById("exportCancel").addEventListener("click", () => { document.getElementById("exportBox").hidden = true; });
+document.getElementById("exportGo").addEventListener("click", () => {
+  try { exportPublic(); } catch (e) { console.error(e); document.getElementById("exportNote").textContent = "Export failed: " + e.message; }
+});
+
+function loadEmbedded() {
+  const el = document.getElementById("embedded-data");
+  if (!el) return false;
+  const data = JSON.parse(el.textContent);
+  PUB = data.meta;
+  for (const [key, rows] of Object.entries(data.files))
+    raw[key] = { path: "built in", rows, objects: key === "perkg" || key === "conf" ? null : toObjects(rows) };
+  for (const id of ["pickFolder", "pickFiles", "exportBtn", "fileChips", "loadNote"]) document.getElementById(id).hidden = true;
+  document.querySelector('.tab[data-tab="masses"]').textContent = "Total masses";
+  document.querySelector(".masthead p").textContent =
+    "How each step of the ecoinvent composition project produced, checked and changed the estimates.";
+  const pn = document.getElementById("publicNote");
+  pn.hidden = false;
+  fill(pn, h("b", {}, "Public version"), ` (data of ${PUB.created}). ecoinvent data is not included: ecoinvent's own values, `,
+    `the element values taken from ecoinvent (${int(PUB.withheld.length)}, shown as `, wh(), `), and all text written after ecoinvent data was seen. `,
+    PUB.masses ? "Total masses are included." : "Total masses per unit are not included.");
+  buildIndexes();
+  renderAll();
+  if (!PUB.masses) document.getElementById("panel-masses").prepend(h("div", { class: "notice" },
+    "Total masses per reference unit are not included in this public version, because they derive from a mass balance over ecoinvent. Mass choices and flags are shown as categories only."));
+  return true;
+}
+
+if (!loadEmbedded()) {
+  renderChips();
+  renderWelcome();
+}
+renderDefs();
+</script>
+</body>
+</html>

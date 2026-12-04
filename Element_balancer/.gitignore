@@ -1,0 +1,25 @@
+# ecoinvent data: must never be committed
+*.pickle
+*.pkl
+*.spold
+datasets/
+MasterData/
+
+# intermediate files written by a run (the published *_unscaled*_water_nl.csv results are kept)
+lay[0-9]*.csv
+lay_f[0-9]*.csv
+imb[0-9]*.csv
+lay_disaggr.csv
+lay_f_disaggr.csv
+imb_disaggr.csv
+imbprod_disaggr.csv
+imbfact_disaggr.csv
+bom_mass.csv
+comp_prod_0_validated.csv
+comp_0_validated.csv
+*.log
+
+# local
+__pycache__/
+.ipynb_checkpoints/
+~$*

@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EOL decision review</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f6f6f3;--card:#fff;--fg:#1d1d1b;--mut:#66665f;--line:#e2e1da;--acc:#2f6db5;
+--eol:#b83227;--eol-bg:#fbe9e7;--emb:#23764a;--emb-bg:#e4f3ea;--no:#5f5f5a;--no-bg:#ecebe6;--neu-bg:#e8eef8;--neu:#2a4f84}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#151514;--card:#1f1f1d;--fg:#ecebe6;--mut:#a3a29b;--line:#383734;--acc:#78a8e8;
+--eol:#f08a7d;--eol-bg:#3d1f1b;--emb:#7fd1a2;--emb-bg:#183325;--no:#b9b8b1;--no-bg:#2c2c29;--neu-bg:#1d2a3d;--neu:#9cc0f0}}
+*{box-sizing:border-box}html{scroll-padding-top:56px}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+nav{position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px solid var(--line);display:flex;gap:4px;flex-wrap:wrap;padding:8px 16px}
+nav a{color:var(--fg);text-decoration:none;padding:4px 9px;border-radius:6px;font-size:13px}nav a:hover{background:var(--neu-bg)}
+header,main{max-width:1400px;margin:auto;padding:0 16px}header{padding-top:18px}h1{font-size:22px;margin:0 0 4px}
+h2{font-size:17px;margin:0 0 6px}h3{font-size:14px;margin:12px 0 6px}.sub{color:var(--mut)}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:14px 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-top:6px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:8px 10px}.kpi b{display:block;font-size:19px}.kpi span{color:var(--mut);font-size:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:12px}@media(max-width:520px){.cards{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:8px;padding:10px;max-height:380px;overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:12.5px}th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:600;position:sticky;top:0;background:var(--card);cursor:pointer;white-space:nowrap}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}.scroll{max-height:460px;overflow:auto}
+.chip{display:inline-block;padding:1px 7px;border-radius:10px;font-size:12px;text-decoration:none;white-space:nowrap;background:var(--neu-bg);color:var(--neu)}
+.chip.needs{background:var(--eol-bg);color:var(--eol)}.chip.emb{background:var(--emb-bg);color:var(--emb)}.chip.no{background:var(--no-bg);color:var(--no)}
+.def{color:var(--mut);font-size:12px}.ev{color:var(--mut);font-size:11.5px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.filters select,.filters input{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:13px;max-width:260px}
+button{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:5px 12px;cursor:pointer;font-size:13px}
+.proc{border:1px solid var(--line);border-radius:8px;padding:10px;margin:10px 0}.proc h3{margin:0 0 6px}
+details{border-top:1px solid var(--line);padding:4px 0}summary{cursor:pointer;color:var(--acc)}
+.heat td{text-align:center;font-size:11.5px;min-width:54px}.heat td:first-child,.heat th:first-child{text-align:left;min-width:180px}
+.chart{position:relative;height:320px}.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:14px}
+.gl dt{font-weight:600;margin-top:6px}.gl dd{margin:0 0 4px 0;color:var(--mut)}.gl dt:target{background:var(--neu-bg)}
+.note{background:var(--neu-bg);border-radius:8px;padding:8px 12px;font-size:13px}
+</style></head><body>
+<nav><a href="#top">Overview</a><a href="#summary">Label summary</a><a href="#groups">Case groups</a><a href="#matrix">Material × sector</a>
+<a href="#flags">vs capital flag</a><a href="#explorer">Explorer</a><a href="#processes">Random processes</a><a href="#least">Least confident</a>
+<a href="#validation">Validation</a><a href="#charts">Charts</a><a href="#glossary">Glossary</a></nav>
+<header id="top"><h1>EOL decision review: ecoinvent 3.10 inputs</h1>
+<div class="sub">Every input of every transforming activity is either <span id="d1"></span>, <span id="d2"></span> or <span id="d3"></span>. Hover any label for its definition; click it to open the glossary.</div>
+<p class="note" id="pubnote" hidden>Public version: no ecoinvent amounts, masses, activity names, dataset contents or identifiers. Product names are shown with counts only. Counts refer to the ecoinvent 3.10 Undefined system model.</p>
+<div class="kpis" id="kpis"></div>
+<p class="note">How to review: start with the <a href="#summary">label summary</a> (what each tag means and how often it occurs), then the
+<a href="#groups">case groups</a> (N = needs EOL, E = embedded, X = no EOL) and the <a href="#matrix">material × sector matrix</a> to see where materials need EOL only in some sectors.
+Use the <a href="#explorer">explorer</a> to filter down to products, sectors and groups.</p></header>
+<main>
+<section id="summary"><h2>Label summary</h2><div class="sub">All labels used in this dashboard, with their definition and how many pairs (or pickle entries) carry them.</div><div class="cards" id="sumcards" style="margin-top:10px"></div></section>
+<section id="groups"><h2>Case groups</h2><div class="sub">Each pair belongs to exactly one case group. "Not flagged" / "flagged" = capital flag of the input in Mass_3_10.csv. Expand a group for its main products and the sectors where they occur (ISIC section letter + number of pairs).</div><div id="cgtable" style="margin-top:8px"></div></section>
+<section id="matrix"><h2>Material groups × sectors</h2><div class="sub">Cell = share of pairs needing EOL (number of pairs below). Darker red = more EOL. Hover a cell for counts, dominant case group and the main products needing EOL. Services, fuels and treated wastes are left out.</div>
+<div class="scroll" style="max-height:620px;margin-top:8px"><table class="heat" id="heat"></table></div>
+<h3>Sector-specific EOL: material groups that are mostly embedded, but need EOL in one sector</h3>
+<div class="sub">Rule: ≥ 10 pairs and ≥ 30 % needing EOL in the sector, while ≥ 50 % of the group's pairs in all other sectors are embedded. These are typically materials listed as stand-ins for devices or infrastructure in that sector.</div>
+<div class="scroll"><table id="spec"></table></div></section>
+<section id="flags"><h2>Comparison with the capital flag</h2>
+<h3>Previous EOL entries (pickle) by status and case group</h3><div class="scroll" style="max-height:300px"><table id="statuscg"></table></div>
+<h3>New compared to the capital flag: not flagged, but needs EOL somewhere</h3><div class="sub">Mostly <span id="c_n2"></span> and <span id="c_n6"></span>: not capital goods; the products are embedded in the other activities ("embedded in" column).</div><div class="scroll"><table id="newflag"></table></div>
+<h3>Removed compared to the capital flag: flagged, but embedded or no EOL somewhere</h3><div class="scroll"><table id="remflag"></table></div>
+<h3>Always EOL: needs EOL in every activity that uses it</h3><div class="scroll"><table id="always"></table></div>
+<h3>Products with the most changes versus the previous EOL inclusion</h3><div class="chart" style="height:440px"><canvas id="c_dis"></canvas></div></section>
+<section id="explorer"><h2>Explorer</h2><div class="sub">One row per input product × sector × case group. Click a column header to sort.</div>
+<div class="filters"><input id="fq" placeholder="search product or activity"><select id="fd"></select><select id="fc"></select><select id="fm"></select><select id="fs"></select><select id="ff"></select>
+<span class="sub" id="fcount"></span></div><div class="scroll" style="max-height:560px"><table id="xtable"></table></div></section>
+<section id="processes"><h2>Random processes <button id="redraw">Redraw 20</button></h2><div class="sub" id="seedinfo"></div><div id="procs"></div></section>
+<section id="least"><h2>Top 20 least confident decisions</h2><div class="scroll"><table id="leasttab"></table></div></section>
+<section id="validation"><h2>Validation cases</h2><div class="def" id="valdef"></div><div class="scroll"><table id="val"></table></div></section>
+<section id="charts"><h2>Charts</h2><div class="grid2"><div><h3>Pairs by case group</h3><div class="chart"><canvas id="c_cg"></canvas></div></div>
+<div><h3>Confidence histogram</h3><div class="chart"><canvas id="c_conf"></canvas></div></div></div>
+<h3>Share of pickle activities with at least one EOL flow, by ISIC section</h3><div class="chart"><canvas id="c_sec"></canvas></div></section>
+<section id="glossary"><h2>Glossary</h2><div id="gl" class="gl"></div></section>
+</main>
+<script>
+const D=__DATA__;const DEF=D.defs;if(D.public)document.getElementById('pubnote').hidden=false;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-');
+const fmt=x=>x==null?'':(typeof x==='number'?(Number.isInteger(x)?x.toLocaleString('en'):(Math.abs(x)>=1e4||(Math.abs(x)<1e-3&&x!==0)?x.toExponential(2):+x.toFixed(3))):esc(x));
+const NEED=new Set(['needs_EOL','capital_good','material_standin_for_device','product_and_EOL_dataset','used_and_discarded','tool_or_wear_part','other','added','kept']);
+const EMB=new Set(['embedded','ingredient','component','packaging','adjoining']);
+const NO=new Set(['no_EOL','destroyed','waste_flow_present','service','removed']);
+function cls(fam,l){if(fam==='case_group')return l[0]==='N'?'needs':l[0]==='E'?'emb':'no';
+ if(['decision','reason','sub_reason','flag_status'].includes(fam))return NEED.has(l)?'needs':EMB.has(l)?'emb':NO.has(l)?'no':'';return ''}
+function defOf(fam,l){return (DEF[fam]&&DEF[fam][l])||''}
+function chip(fam,l){if(l==null||l==='')return'';const d=defOf(fam,l);return `<a class="chip ${cls(fam,l)}" href="#g-${fam}-${slug(l)}" title="${esc(d)}">${esc(l)}</a>`}
+const H=(k,t)=>`<span title="${esc(DEF.term[t||k]||'')}">${esc(k)}</span>`;
+// generic sortable table
+function table(id,rows,cols){const t=typeof id==='string'?document.getElementById(id):id;let sk=null,sd=-1;
+ function draw(){let r=rows;if(sk!==null){const c=cols[sk];r=[...rows].sort((a,b)=>{const x=a[c.k],y=b[c.k];return (x>y?1:x<y?-1:0)*sd})}
+ t.innerHTML='<thead><tr>'+cols.map((c,i)=>`<th class="${c.num?'num':''}" data-i="${i}" title="${esc(c.tip||'')}">${esc(c.h)}${sk===i?(sd>0?' ▲':' ▼'):''}</th>`).join('')+'</tr></thead><tbody>'+
+ (r.length?r.map(row=>'<tr>'+cols.map(c=>`<td class="${c.num?'num':''}">${c.f?c.f(row[c.k],row):c.chip?chip(c.chip,row[c.k]):fmt(row[c.k])}</td>`).join('')+'</tr>').join(''):`<tr><td colspan="${cols.length}">none</td></tr>`)+'</tbody>';
+ t.querySelectorAll('th').forEach(th=>th.onclick=()=>{const i=+th.dataset.i;sd=sk===i?-sd:-1;sk=i;draw()})}draw()}
+const T=D.totals,S=D.summary;
+document.getElementById('d1').innerHTML=chip('decision','embedded');document.getElementById('d2').innerHTML=chip('decision','no_EOL');document.getElementById('d3').innerHTML=chip('decision','needs_EOL');
+document.getElementById('c_n2').innerHTML=chip('case_group','N2');document.getElementById('c_n6').innerHTML=chip('case_group','N6');
+const pct=(a,b)=>b?` (${(100*a/b).toFixed(1)} %)`:'';
+const KPI=[
+ ['Decisions on the ecospold data','One decision per (activity, input) pair, made on the ecospold 3.10 files.',[
+  ['Activity–input pairs',T.pairs,'Number of (transforming activity, intermediate input) combinations classified. Markets are excluded.'],
+  ['Transforming activities',T.activities,'Ordinary production and treatment activities that have at least one intermediate input.'],
+  ['Distinct input products',T.products,'Different products that appear as an input in at least one of these activities.'],
+  ['Pairs: input needs an EOL flow',S.decision.needs_EOL||0,'The input has mass, is not embedded and nothing carries it out: an EOL output of the same amount is added.'+pct(S.decision.needs_EOL||0,T.pairs)],
+  ['Pairs: input embedded in an output',S.decision.embedded||0,'The input ends up in the product (ingredient, component, packaging, adjoining).'+pct(S.decision.embedded||0,T.pairs)],
+  ['Pairs: no EOL flow needed',S.decision.no_EOL||0,'Service without mass, consumed in the process, or already carried by a waste output.'+pct(S.decision.no_EOL||0,T.pairs)]]],
+ ['Applied to your pickle (Mass_balanced.gz.pickle)','The decisions copied to every input cell of VmU, including the "_" and "#" variant rows and columns.',[
+  ['Input cells in VmU',T.pickle_entries,'Cells of VmU with a negative value (an input), excluding the pseudo rows O2input, airoutput, tailing_input.'],
+  ['EOL cells in the new pickle',T.pickle_eol,'Input cells that get a mirrored EOL output in Mass_balanced_EOL_v2.gz.pickle.'+pct(T.pickle_eol,T.pickle_entries)]]],
+ ['Compared with your previous EOL inclusion (Mass_balanced_EOL_added.gz.pickle, based on the capital flag)','Counted in VmU cells.',[
+  ['Previous EOL cells',T.prev_eol,'Non-zero cells in the "...EOL" rows of Mass_balanced_EOL_added.gz.pickle.'],
+  ['Previous EOL cells kept',S.flag_status.kept||0,'Previous EOL cells that still need an EOL flow.'+pct(S.flag_status.kept||0,T.prev_eol)],
+  ['Previous EOL cells removed',S.flag_status.removed||0,'Previous EOL cells now judged embedded or not needing EOL (see "vs capital flag").'+pct(S.flag_status.removed||0,T.prev_eol)],
+  ['New EOL cells added',S.flag_status.added||0,'EOL cells in the new pickle that had no EOL before.']]]];
+document.getElementById('kpis').outerHTML=KPI.map(([h,d,items])=>`<h3 style="margin:14px 0 2px">${esc(h)}</h3><div class="def">${esc(d)}</div>
+ <div class="kpis">${items.map(([k,v,e])=>`<div class="kpi" title="${esc(e)}"><b>${fmt(v)}</b><span style="color:var(--fg);font-weight:600">${esc(k)}</span><div class="def">${esc(e)}</div></div>`).join('')}</div>`).join('');
+// label summary
+const FAM=[['decision','decision','pairs'],['reason','reason','pairs'],['sub_reason','sub_reason','needs-EOL pairs'],['case_group','case_group','pairs'],
+['role','role','pairs'],['output_type','output_type','pairs'],['material_group','material_group','pairs'],['decision_source','decision_source','pairs'],
+['confidence_band','confidence_band','pairs'],['match','match','pickle entries'],['flag_status','flag_status','pickle entries']];
+document.getElementById('sumcards').innerHTML=FAM.map(([fam,k,unit])=>{const c=S[k]||{};const tot=Object.values(c).reduce((a,b)=>a+b,0);
+ const labels=Object.keys(DEF[fam]).filter(x=>!x.startsWith('_'));const keys=[...new Set([...labels,...Object.keys(c)])].filter(x=>c[x]||labels.includes(x));
+ if(fam==='case_group')keys.sort();else keys.sort((a,b)=>(c[b]||0)-(c[a]||0));
+ return `<div class="card"><h3 style="margin-top:0"><a href="#g-${fam}">${esc(DEF[fam]._title)}</a></h3><div class="def">${esc(DEF[fam]._about)}</div>
+ <table><thead><tr><th>label</th><th>definition</th><th class="num">${unit}</th><th class="num">share</th></tr></thead><tbody>${keys.map(l=>`<tr><td>${chip(fam,l)}</td><td class="def">${esc(defOf(fam,l))}</td><td class="num">${fmt(c[l]||0)}</td><td class="num">${tot?(100*(c[l]||0)/tot).toFixed(1)+'%':''}</td></tr>`).join('')}</tbody></table></div>`}).join('');
+// case groups
+const dict=o=>Object.entries(o).map(([k,v])=>`${esc(k)} ${fmt(v)}`).join('; ');
+document.getElementById('cgtable').innerHTML=D.case_groups.map(g=>`<details ${g.key[0]==='N'?'open':''}><summary>${chip('case_group',g.key)} <b>${esc(g.label)}</b>
+ · ${fmt(g.pairs)} pairs · ${fmt(g.products)} products · ${fmt(g.activities)} activities · ${fmt(g.pickle_eol)} pickle EOL entries · not flagged ${fmt(g.not_flagged)} / flagged ${fmt(g.flagged)} · mean conf. ${fmt(g.conf)}</summary>
+ <div class="def" style="margin:4px 0">${esc(defOf('case_group',g.key))}</div><div class="def">Sectors: ${dict(g.sectors)}<br>Material groups: ${dict(g.mgroups)}</div>
+ <table id="cg_${g.key}"></table></details>`).join('');
+D.case_groups.forEach(g=>table('cg_'+g.key,g.top,[{k:'name',h:'product'},{k:'mg',h:'material group',chip:'material_group'},{k:'n',h:'pairs',num:1},{k:'conf',h:'mean conf.',num:1},
+ {k:'flag',h:'capital flag',num:1,tip:DEF.term['capital flag']},{k:'sectors',h:'sectors (pairs)',tip:DEF.term.sector}]));
+// heat matrix
+(function(){const secs=D.sectors;const t=document.getElementById('heat');
+ t.innerHTML='<thead><tr><th>material group</th><th class="num">pairs</th><th class="num">EOL</th>'+secs.map(s=>`<th title="${esc(s)}">${esc(s.slice(0,1))}</th>`).join('')+'</tr></thead><tbody>'+
+ D.matrix.map(r=>'<tr><td>'+chip('material_group',r.group)+`</td><td class="num">${fmt(r.n)}</td><td class="num">${fmt(r.eol)}</td>`+secs.map(s=>{const c=r.cells[s];if(!c)return'<td></td>';const sh=c.eol/c.n;
+  const bg=sh>0?`rgba(184,50,39,${(0.12+0.75*sh).toFixed(2)})`:'transparent';const fg=sh>0.5?'#fff':'inherit';
+  return `<td style="background:${bg};color:${fg}" title="${esc(s)}\n${c.eol} of ${c.n} pairs need EOL, ${c.emb} embedded\ndominant group: ${c.cg?c.cg+' '+(defOf('case_group',c.cg).split('.')[0]):'-'}\n${esc(c.top)}">${c.eol?(100*sh).toFixed(0)+'%':'0'}<br><span class="def">${c.n}</span></td>`}).join('')+'</tr>').join('')+'</tbody>';
+ table('spec',D.specific,[{k:'group',h:'material group',chip:'material_group'},{k:'sector',h:'sector'},{k:'eol',h:'EOL pairs',num:1},{k:'n',h:'pairs',num:1},{k:'share',h:'share EOL',num:1},
+ {k:'emb_elsewhere',h:'embedded share elsewhere',num:1},{k:'cg',h:'dominant group',chip:'case_group'},{k:'top',h:'main products needing EOL'}])})();
+// flags
+table('statuscg',D.status_cg,[{k:'status',h:'status',chip:'flag_status'},{k:'case_group',h:'case group now',chip:'case_group'},{k:'n',h:'pickle entries',num:1}]);
+const FC=[{k:'name',h:'product'},{k:'role',h:'role',chip:'role'},{k:'mg',h:'material group',chip:'material_group'},{k:'n_eol',h:'activities needing EOL',num:1},{k:'n_emb',h:'embedded in',num:1},
+ {k:'n_act',h:'activities using it',num:1},{k:'conf',h:'mean conf.',num:1},{k:'cg_eol',h:'EOL case groups'},{k:'cg_no',h:'other case groups'},{k:'sec_eol',h:'sectors needing EOL'}];
+table('newflag',D.new_vs_flag,FC);table('remflag',D.removed_vs_flag,FC);table('always',D.always,FC);
+// explorer
+(function(){const X=D.explorer;const sel=(id,lab,vals,fam)=>{const e=document.getElementById(id);e.innerHTML=`<option value="">${lab}: all</option>`+vals.map(v=>`<option value="${esc(v)}">${esc(v)}${fam&&DEF[fam][v]&&fam==='case_group'?' '+esc(DEF[fam][v].split('.')[0]):''}</option>`).join('');return e};
+ const u=k=>[...new Set(X.map(r=>r[k]))].sort();
+ const fd=sel('fd','decision',u('decision')),fc=sel('fc','case group',u('case_group'),'case_group'),fm=sel('fm','material group',u('mg')),fs=sel('fs','sector',u('sector')),
+ ff=sel('ff','capital flag',['flagged','not flagged']),fq=document.getElementById('fq');
+ function run(){const q=fq.value.toLowerCase();const r=X.filter(x=>(!fd.value||x.decision===fd.value)&&(!fc.value||x.case_group===fc.value)&&(!fm.value||x.mg===fm.value)&&(!fs.value||x.sector===fs.value)
+  &&(!ff.value||(ff.value==='flagged')===(x.flag===1))&&(!q||(x.name+' '+(x.ex||'')).toLowerCase().includes(q)));
+  document.getElementById('fcount').textContent=`${r.length.toLocaleString('en')} rows${r.length>600?' (first 600 shown, sort or filter to narrow)':''}`;
+  table('xtable',r.slice(0,600),[{k:'name',h:'product'},{k:'mg',h:'material group',chip:'material_group'},{k:'sector',h:'sector'},{k:'decision',h:'decision',chip:'decision'},
+  {k:'case_group',h:'case group',chip:'case_group'},{k:'sub',h:'sub-reason',chip:'sub_reason'},{k:'n',h:'pairs',num:1},{k:'conf',h:'mean conf.',num:1},{k:'flag',h:'capital flag',num:1}].concat(D.public?[]:[{k:'ex',h:'example activities'}]))}
+ [fd,fc,fm,fs,ff].forEach(e=>e.onchange=run);fq.oninput=run;run()})();
+// random processes
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let draw=0;function render(){if(D.public)return;const rng=mulberry(D.seed+draw);const idx=[...D.procs.keys()];for(let i=idx.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}
+ document.getElementById('seedinfo').textContent=`Seed ${D.seed}, draw ${draw}, 20 of a fixed pool of ${D.procs.length} pickle activities.`;
+ document.getElementById('procs').innerHTML=idx.slice(0,20).map(i=>{const p=D.procs[i];const eol=p.inputs.filter(x=>x[3]==='needs_EOL');
+ return `<div class="proc"><h3>${esc(p.name)} [${esc(p.geo)}] → ${esc(p.ref)} (${esc(p.ref_unit)}) <span class="def">${esc(p.sector)}</span></h3>
+ <table><thead><tr><th>input</th><th class="num">amount</th><th>decision</th><th>reason / sub-reason</th><th>case group</th><th class="num">conf.</th><th>evidence</th></tr></thead><tbody>
+ ${p.inputs.map(x=>`<tr><td>${esc(x[0])}</td><td class="num">${fmt(x[2])} ${esc(x[1])}</td><td>${chip('decision',x[3])}</td><td>${chip('reason',x[4])} ${chip('sub_reason',x[5])}</td><td>${chip('case_group',x[8])}</td><td class="num">${fmt(x[6])}</td><td class="ev">${esc(x[7])}</td></tr>`).join('')}
+ </tbody></table><div style="margin-top:6px"><b>Outputs</b>: ${p.outputs.map(o=>`${esc(o[0])} ${fmt(o[1])} ${esc(o[2])}${o[3]&&o[3]!=='allocatable product'?' ('+esc(o[3])+')':''}`).join('; ')}
+ ${eol.length?'<br><b style="color:var(--eol)">New EOL outputs</b>: '+eol.map(x=>`${esc(x[0])} EOL ${fmt(x[2])} ${esc(x[1])}`).join('; '):''}</div></div>`}).join('')}
+if(D.public){document.getElementById('processes').remove();document.querySelector('nav a[href="#processes"]').remove()}else{document.getElementById('redraw').onclick=()=>{draw++;render()};render()}
+if(D.public){document.querySelector('#least h2').textContent='Least confident decisions, by product and case group';table('leasttab',D.least_products,[{k:'name',h:'product'},{k:'mg',h:'material group',chip:'material_group'},{k:'decision',h:'decision',chip:'decision'},{k:'case_group',h:'case group',chip:'case_group'},{k:'n',h:'pairs',num:1},{k:'conf',h:'mean conf.',num:1}])}else table('leasttab',D.least,[{k:'activity_name',h:'activity'},{k:'input_name',h:'input'},{k:'decision',h:'decision',chip:'decision'},{k:'reason',h:'reason',chip:'reason'},
+ {k:'sub_reason',h:'sub-reason',chip:'sub_reason'},{k:'case_group',h:'case group',chip:'case_group'},{k:'confidence',h:'conf.',num:1},{k:'evidence',h:'evidence',f:v=>`<span class="ev">${esc(v)}</span>`}]);
+document.getElementById('valdef').textContent=DEF.term['validation case'];
+table('val',D.validation,[{k:'case',h:'case'},{k:'expected',h:'expected'},{k:'n_pairs',h:'n pairs',num:1},{k:'n_ok',h:'n ok',num:1},{k:'share_ok',h:'share ok',num:1},{k:'other_outcomes',h:'other outcomes'}]);
+// charts
+Chart.defaults.color=getComputedStyle(document.body).color;
+const cgk=D.case_groups.map(g=>g.key);const col=k=>k[0]==='N'?'#c0392b':k[0]==='E'?'#2e8b57':'#8a8a84';
+new Chart(c_cg,{type:'bar',data:{labels:D.case_groups.map(g=>g.key+' '+g.label),datasets:[{data:D.case_groups.map(g=>g.pairs),backgroundColor:cgk.map(col)}]},options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{type:'logarithmic',title:{display:true,text:'pairs (log)'}}}}});
+new Chart(c_conf,{type:'bar',data:{labels:D.conf_hist.map((_,i)=>(i/20).toFixed(2)),datasets:[{data:D.conf_hist,backgroundColor:'#2f6db5'}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{title:{display:true,text:'confidence'}},y:{title:{display:true,text:'pairs'}}}}});
+new Chart(c_sec,{type:'bar',data:{labels:D.sector_share.map(x=>x.sector+' (n='+x.n+')'),datasets:[{label:'before (previous EOL)',data:D.sector_share.map(x=>x.before),backgroundColor:'#8a8a84'},{label:'after (new)',data:D.sector_share.map(x=>x.after),backgroundColor:'#2f6db5'}]},options:{maintainAspectRatio:false,scales:{y:{max:1,title:{display:true,text:'share of activities'}}}}});
+new Chart(c_dis,{type:'bar',data:{labels:D.dis_top.map(x=>x.name.slice(0,48)),datasets:[{label:'removed',data:D.dis_top.map(x=>x.removed),backgroundColor:'#8a8a84'},{label:'added',data:D.dis_top.map(x=>x.added),backgroundColor:'#c0392b'}]},options:{indexAxis:'y',maintainAspectRatio:false,scales:{x:{stacked:true,title:{display:true,text:'pickle entries'}},y:{stacked:true}}}});
+// glossary
+document.getElementById('gl').innerHTML=Object.entries(DEF).map(([fam,o])=>`<h3 id="g-${fam}">${esc(o._title)}</h3><div class="def">${esc(o._about)}</div><dl>`+
+ Object.entries(o).filter(([k])=>!k.startsWith('_')).map(([k,v])=>`<dt id="g-${fam}-${slug(k)}">${fam==='term'?esc(k):chip(fam,k)}</dt><dd>${esc(v)}</dd>`).join('')+'</dl>').join('');
+</script></body></html>

@@ -1,0 +1,16 @@
+# WHITELIST: everything in this folder is ignored except code, prompts and the public dashboard.
+# ecoinvent files (datasets/, MasterData/, *.spold, pickles, Mass_3_10.csv) and all results derived from them
+# (cache/, flow_decisions, EOL_matrix, product_roles, dashboard.html, *.pickle) must never be committed.
+/*
+!/.gitignore
+!/README.md
+!/requirements.txt
+!/docs/
+/docs/*
+!/docs/index.html
+
+!/eol_classification/
+/eol_classification/*
+!/eol_classification/*.py
+!/eol_classification/dashboard_template.html
+!/eol_classification/prompts/

@@ -1,0 +1,18 @@
+# ecoinvent data and anything derived from it
+*.spold
+*.pickle
+*.pkl
+composition_prep/
+master_properties.csv
+total_mass.csv
+total_mass_with_assumed.csv
+composition_results*/
+test_*/
+public_results/          # remove this line once you have checked your licence allows publishing it
+
+# the private dashboard export name (publish it only as docs/index.html)
+composition_dashboard_public.html
+
+# local
+__pycache__/
+.ipynb_checkpoints/

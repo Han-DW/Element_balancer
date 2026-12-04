@@ -1,0 +1,12 @@
+# Python 3.10
+
+# Packages installed with pip
+unicodecsv
+pyomo==6.5.0
+docplex
+openpyxl
+numpy
+scipy
+pandas
+matplotlib
+CPLEX solver
