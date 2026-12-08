@@ -65,12 +65,24 @@ Python ≥ 3.10 with `pip install -r requirements.txt`. The two review steps (3b
 | 4d | `09c_tags_and_groups.py` | add reviewer tags, case groups, material groups and ISIC sectors |
 | 5 | `08_validate.py flow_decisions.parquet` | check the expected-outcome cases |
 | 6 | `10_apply_to_pickle.py` | apply the decisions to all pickle ids and variants; write `EOL_matrix.*` |
+| 6b | `10b_binary_matrix_csv.py` | write `EOL_binary_matrix.csv`: products × activities, 1 where the product of the row needs an EOL flow in the activity of the column |
 | 7 | `build_EOL_pickle.py [--drop-sub=…]` | write `Mass_balanced_EOL_v2.gz.pickle` in the same format as the input pickle |
 | 8 | `11_dashboard.py` | full local dashboard, with data (do not publish) |
 | 8b | `12_public_dashboard.py` | public dashboard: `public/dashboard_public.html`, which becomes `docs/index.html` |
 | 9 | `13_export_release.py` | copy code, prompts and the public dashboard into a release folder |
 
 All intermediate results are cached in `eol_classification/cache/`, and every step can be rerun on its own.
+
+### Outputs that stay local
+These outputs contain ecoinvent ids, names, amounts or dataset contents. The `.gitignore` keeps them out of the
+repository:
+- `flow_decisions.*`, `product_roles.csv`
+- `EOL_matrix*`, `EOL_binary_matrix.*`
+- `Mass_balanced_EOL_v2.gz.pickle`
+- `dashboard.html` (the full local dashboard)
+- `cache/`
+
+Only `docs/index.html`, made by `12_public_dashboard.py`, is published.
 
 ## Method in short
 - **Wastes.** In the Undefined model, wastes are positive outputs classified `Waste` or `Recyclable`. A negative
